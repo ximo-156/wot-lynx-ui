@@ -174,6 +174,26 @@ docs/rendering-verification-2026-10-21.md
 .changeset/initial-features.md
 .changeset/fab-action-menu-overlap.md
 .changeset/popup-edge-anchor-spacer.md
+# 尚未接入 Changesets 发布流程的现有变更草稿；逐项列出以免忽略未来正式变更。
+.changeset/button-square-by-default-calendar-round.md
+.changeset/cascader-header-native-alignment.md
+.changeset/dialog-actions-button-flex.md
+.changeset/domain-package-split.md
+.changeset/mts-follow-gesture-query-budget.md
+.changeset/notify-auto-dismiss-and-cascader-geometry.md
+.changeset/signature-continuous-drawing.md
+.changeset/slide-verify-signature-upload-display.md
+.changeset/transition-hidden-paint.md
+.changeset/upload-native-picker.md
+
+# 一次性逐组件审计账本、分组证据和汇总脚本（保留本地）
+/reports/component-audit/
+# 已执行的域包迁移；现行包边界由 docs/architecture/packages.json 维护。
+/tools/migrations/2026-11-11-split-domains.mjs
+/tools/migrations/2026-11-11-split-imports.mjs
+/tools/migrations/domain-map.json
+# 原生接入源码的压缩副本；可维护源码仍保留在 native/media-picker/。
+/native/media-picker-integration.zip
 
 # API 变更清单与迁移计划（scripts/api-diff.mjs 的产物，按需生成，不入库）
 api-changes.md
