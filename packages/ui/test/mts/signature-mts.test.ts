@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { h } from 'vue-lynx'
 import { render, cleanup } from '../render'
 import { pause } from '@wot-lynx/core/common/util'
+import * as geometryUtil from '@wot-lynx/core/common/util'
 import { fireEvent } from '../fire-event'
 import Signature from '@wot-lynx/ui-form/wd-signature'
 import { configureHost } from '@wot-lynx/core/common/host'
@@ -311,7 +312,13 @@ describe('wd-signature continuous MTS drawing', () => {
   it('keeps A visible when B starts before A geometry or native handoff completes', async () => {
     const queries: any[] = []
     let delayed = false
-    installRects(options => { if (delayed) queries.push(options); else options.success?.(RECT) })
+    installRects()
+    // Control completion directly: this case tests late geometry/ACK, not getRect's
+    // real 600 ms timeout, which can expire while concurrent suites yield frames.
+    const geometry = vi.spyOn(geometryUtil, 'getRect').mockImplementation(() => delayed
+      ? new Promise(resolve => queries.push({ success: resolve }))
+      : Promise.resolve(RECT))
+    restores.push(() => geometry.mockRestore())
     const mounted = mount()
     await frames()
     delayed = true
@@ -325,7 +332,9 @@ describe('wd-signature continuous MTS drawing', () => {
     const active = pool(mounted.container).find(element => Number.parseFloat(element.style.top) > 120 && Number.parseFloat(element.style.width) > 0)!
     expect(active).toBeDefined()
     const activeStyle = active.getAttribute('style')
-    queries.forEach(options => options.success?.(RECT)); await frames()
+    queries.forEach(options => options.success?.(RECT))
+    // A layout acknowledgement is valid only after the async stroke reaches the native tree.
+    await until(() => strokes(mounted.container).length === 1)
     acknowledge(strokes(mounted.container)[0]); await frames()
     expect(oldSegment.style.width).toBe('0px')
     expect(active.getAttribute('style')).toBe(activeStyle)

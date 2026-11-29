@@ -1,7 +1,7 @@
 {
   "name": "wot-lynx-ui",
   "version": "0.1.0",
-  "description": "基于 Vue Lynx 的 wot-ui 适配组件库 — 原生性能、样式与 wot-ui 一致",
+  "description": "基于 Vue Lynx 的独立原生组件库 — 原生交互、独立主题与完整组件能力",
   "type": "module",
   "main": "./src/index.ts",
   "module": "./src/index.ts",

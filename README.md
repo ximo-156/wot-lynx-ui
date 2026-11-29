@@ -1,26 +1,28 @@
 # wot-lynx-ui
 
-> 基于 [Vue Lynx](https://vue.lynxjs.org) 的 [wot-ui](https://wot-ui.cn/) API 兼容组件库 —— 原生性能、保留官方布局与尺寸规范，采用**紫色品牌主题**。
+> 基于 [Vue Lynx](https://vue.lynxjs.org) 的独立原生组件库 —— 原生交互、完整组件能力与**紫色品牌主题**。
 
-`wot-lynx-ui` 参照 wot-ui 2.3.2 的 **API、交互与组件结构**，为 **Vue Lynx** 框架从零重写：使用 Lynx 的双线程架构与原生渲染管线。保留 `--wot-*` 令牌名称、官方原始色阶及字号、间距、圆角等度量；默认主色与文字色通过独立品牌令牌定制，不宣称默认视觉逐像素一致。
+`wot-lynx-ui` 的组件、状态、事件、手势与宿主适配由 **Vue Lynx（`vue-lynx`）** 实现。WOT-UI 仅作组件设计、交互和部分 API 的参考；不安装或运行 WOT-UI，不以复现其实现细节或缺陷为目标。公开 API 以本项目源码和生成契约为准。保留现有 `Wd*` 标签、`wd-*` 类名与 `--wot-*` 主题变量，方便现有应用继续使用；这些名称不代表对 WOT-UI 的依赖或完整兼容承诺。
 
 ## 特性
 
-- **🎨 同源令牌，独立品牌** — 品牌原色 `#755FFE`、次色 `#9A89FF` 与官方原始 `--wot-blue-*` 色阶分离；组件主色、文字及成功/危险/警告语义的实际亮暗映射以[亮色主题](<packages/ui/src/styles/theme/light.scss>)、[暗色主题](<packages/ui/src/styles/theme/dark.scss>)和[JS 镜像](<packages/ui/src/common/theme.ts>)为准，不宣称所有语义值与官方逐值一致
+- **🎨 同源令牌，独立品牌** — 品牌原色 `#755FFE`、次色 `#9A89FF` 与官方原始 `--wot-blue-*` 色阶分离；组件主色、文字及成功/危险/警告语义的实际亮暗映射以[亮色主题](<packages/core/src/styles/theme/light.scss>)、[暗色主题](<packages/core/src/styles/theme/dark.scss>)和[JS 镜像](<packages/core/src/common/theme.ts>)为准，不宣称所有语义值与官方逐值一致
 - **⚡ 原生性能** — Lynx 双线程架构：Vue 运行在后台线程，渲染在主线程；拖动/滑动等高频交互使用声明式 Main Thread Script，跟手时段禁用 CSS transition、落位时恢复；细线边框使用 `1ppx` 物理像素；图标使用原生字体渲染
-- **🧩 API 兼容** — 主入口公开 106 个组件：100 个有实际功能的官方对应组件 + 6 个本地扩展；官方空占位 `wot-ui` 不作为主入口公开组件计数
+- **🧩 完整组件能力** — 主入口公开 106 个组件，按基础件、布局、展示、导航、表单、反馈与选择器分层；全部纳入本地 API 与功能回归，不区分上游对应组件和扩展组件
 - **📦 源码分发与预编译 CSS** — 消费者无需安装 Sass 工具链；组件源码由 Rspeedy 编译，按需导入及 worklet 保留遵守下方构建配置
 - **🌗 主题系统** — CSS 变量驱动亮色/暗色主题，`WdConfigProvider` 全局配置（`wot-theme-light` / `wot-theme-dark`）；暗色文字使用适配深色背景的中性色
 - **🧰 命令式 API** — `useToast` / `useDialog` / `useNotify` / `useImagePreview` 等弹层命令式调用；宿主专属能力按 Lynx 原生模块契约（`NativeModules.WotLynxUI` / `lynx.getJSModule` / `configureHost`）接入，**不含 uni-app 兼容层**
 - **🧪 可测试** — 纯函数守卫与基于 @lynx-js/testing-environment 的 Vue Lynx 双线程测试，覆盖组件渲染、交互回归与构建约束；全量状态以实际校验结果为准
 
-## API 对照范围
+## 独立功能与 API 契约
 
-离线 wot-ui 2.3.2 参考含 **101 个顶层组件目录**（包括空占位 `wot-ui`）和 **5 个内部 props 模块**，不能与主入口公开组件数混用。运行时 props 守卫覆盖 98 个类型文件导出 + 3 个 SFC 推导（RootPortal、StickyBox、空占位），共 **1,462 个 prop 契约**；当前对照无未豁免的运行时差异。
+组件源码是事实来源。源码推导的 [API meta](<packages/ui/meta.json>)供文档与 API diff 使用；[本地运行时契约](<packages/ui/test/fixtures/vue-lynx-props.json>)额外锁定全部 106 个公开组件及 5 个内部模块的 props 构造器顺序、required、默认值/工厂与 validator。生成器还检查类型导出与 SFC 实际 props 一致，不依赖外部组件库或离线参考目录。
 
-仅有两项明确豁免：`customStyle` 从官方 `String` 扩展为 `[String, Object]`，以及 `WdCircle.color` 默认值从 `#1C64FD` 改为品牌色 `#755FFE`。守卫检查 prop 名称、运行时构造器、required、默认值/工厂与 validator；**不证明 TypeScript 泛型、类型别名或联合类型全部一致，也不证明全部交互或真机行为一致**。6 个本地扩展（AddressEdit、BarCode、Coupon、PullRefresh、ShareSheet、SubmitBar）在该官方离线包中没有对应定义，明确不计入官方覆盖。
+- `pnpm check:native`：检查全部库包的生产源码与依赖边界，禁止引入 WOT-UI、uni-app 运行时或 Vue DOM 渲染器。
+- `pnpm check:contracts`：只读检查本项目运行时契约；有意修改 API 时，审查后执行 `pnpm gen:contracts`，并更新 meta/文档及回归。
+- `pnpm reference:wot`：可选的历史 API 对照工具，差异只供参考，不是 `verify` 的通过条件。参考 fixture 不再定义本项目必须实现或必须保留的行为。
 
-运行时守卫见 [check-wot-props.mjs](<scripts/check-wot-props.mjs>)、[官方 props fixture](<packages/ui/test/fixtures/wot-ui-2.3.2-props.json>) 与 [props 回归测试](<packages/ui/test/parity/wot-parity-props.test.ts>)。
+Checkbox 的 `size="large"`、分组尺寸继承和 `maxWidth` 会实际影响原生文字/图标；DatetimePickerView 的 `boundaryMinDate` / `boundaryMaxDate` 在日期模式下独立约束当前值与列，支持动态撤回。宿主媒体选择、上传、路由、位图导出等能力仍须按现有宿主契约接入；运行时契约不代替真机验收。
 
 ## 快速开始
 
@@ -80,7 +82,7 @@ export default defineConfig({
 ```ts
 // main.ts
 import { createApp } from 'vue-lynx'
-import 'wot-lynx-ui/theme' // --wot-* 设计令牌（与 wot-ui 2.3.2 同源）
+import 'wot-lynx-ui/theme' // 本项目 --wot-* 设计令牌
 import App from './App.vue'
 
 createApp(App).mount()
@@ -127,7 +129,7 @@ createApp(App).use(wotLynxUI).mount()
 >
 > 转换只改标签；仍需局部 `Wd*` 绑定或全局插件注册，不自动新增组件 import。
 >
-> props / events / slots / 样式类名以 wot-ui 2.3.2 为兼容参考；已验证范围与适配说明见上文及[「与 wot-ui 的差异」](#与-wot-ui-的差异)一节。
+> props / events / slots 以本项目源码、类型与生成文档为准；平台差异和宿主要求见[差异指南](<docs/guide/differences.md>)。
 
 > **关于 CSS 压缩告警**：设计令牌采用多级 `var()` 回退链（组件令牌 → 刻度令牌 →
 > 基础令牌 → 默认值），令牌出现在 `calc()` 内时会形成三层嵌套 `var()`
@@ -248,31 +250,17 @@ pnpm visual:baseline  # 差异是有意的 → 更新基线；换平台后也要
 
 ## 目录结构
 
-```
-wot-lynx-ui/
-├── AGENTS.md                      # 共享 AI 协作入口（子目录另有局部指引）
-├── packages/
-│   ├── ui/                        # 组件库：源码分发 + 预编译 CSS
-│   │   ├── src/
-│   │   │   ├── primitives/       # L3.5 基础件，与业务根平级
-│   │   │   ├── components/       # L4 业务组件 + 官方空占位/内部模块
-│   │   │   ├── composables/      # 父子通信、触摸、弹层、表单、上传等
-│   │   │   ├── common/           # 工具/props/style/native/host/platform/日期/过渡
-│   │   │   ├── icons/            # 官方与兼容字体集、registry、TTF
-│   │   │   ├── locale/           # 多语言资源
-│   │   │   └── styles/           # 原始刻度、独立品牌、亮暗语义、mixin、BEM
-│   │   ├── plugin/               # Rspeedy 标签/按需导入/Web 宿主插件
-│   │   ├── test/                 # unit、component、parity、mts、regression 等
-│   │   ├── meta.json             # 源码推导的 API 目录，不手改
-│   │   └── vitest.config.ts
-│   └── demo/                     # Rspeedy 双端 Demo，showcase 与 device-test
-├── docs/                          # VitePress：手写指南 + 生成组件文档
-│   ├── ai/                       # 按任务读取与验证的仓库开发指南
-│   └── adr/                      # 现行/历史架构决策记录
-├── scripts/                       # 生成、构建、检查、迁移工具
-├── CONVENTIONS.md                 # 当前组件开发规范
-└── ARCHITECTURE.md                # 当前规则、历史评审与后续方向
-```
+组件归属以 [包清单](<docs/architecture/packages.json>)为准：
+
+| 位置 | 职责 |
+| --- | --- |
+| `packages/core` | common、composables、native/host、主题、图标与语言包 |
+| `packages/primitives` | 24 个原生基础件 |
+| `packages/ui-{layout,display,nav,form,feedback,picker}` | 六个组件域 |
+| `packages/ui` | 主包门面、全局注册、构建插件、meta 与完整测试 |
+| `packages/demo` | Rspeedy Lynx/Web 双端演示与设备验收入口 |
+| `docs` | 指南、ADR、生成的组件文档与 DOM 预览 |
+| `scripts` | 生成、构建、原生边界、契约检查与迁移工具 |
 
 ## 性能实现
 

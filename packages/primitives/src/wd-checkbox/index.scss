@@ -1,4 +1,4 @@
-﻿@use 'styles/variable.scss' as *;
+@use 'styles/variable.scss' as *;
 @use 'styles/mixin/mixin.scss' as *;
 
 $checkbox-label-margin: var(--wot-checkbox-label-margin, $spacing-tight) !default; // 文字与图标距离
@@ -175,6 +175,28 @@ $checkbox-button-icon-left: var(--wot-checkbox-button-icon-left, $n-4) !default;
       .wd-checkbox__shape {
         color: $checkbox-color-checked;
         background: $checkbox-color-checked;
+      }
+    }
+  }
+
+  @include when(large) {
+    .wd-checkbox__label-text,
+    .wd-checkbox__label text {
+      font-size: var(--wot-checkbox-large-label-font-size, 16px);
+      line-height: var(--wot-checkbox-large-label-line-height, 24px);
+    }
+
+    @include edeep(icon) {
+      font-size: var(--wot-checkbox-large-icon-size, 26px);
+      height: var(--wot-checkbox-large-icon-size, 26px);
+      line-height: var(--wot-checkbox-large-icon-size, 26px);
+    }
+
+    &.is-button {
+      @include edeep(icon) {
+        font-size: $checkbox-button-icon-size;
+        height: $checkbox-button-icon-size;
+        line-height: $checkbox-button-icon-size;
       }
     }
   }

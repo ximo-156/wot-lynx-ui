@@ -81,13 +81,13 @@ export const checkboxProps = {
     default: false
   },
   /**
-   * 设置大小
+   * 设置大小，large 使用大号文字和图标；单项可覆盖分组
    * 可选值: large
    * 默认值: 继承自 wd-checkbox-group
    */
   size: String,
   /**
-   * 文字位置最大宽度
+   * 标签最大宽度，支持 CSS 长度；设置后文本单行省略
    */
   maxWidth: String,
   /**

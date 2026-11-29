@@ -22,6 +22,7 @@ export type CheckboxGroupProvide = {
     readonly?: boolean
     direction?: 'horizontal' | 'vertical'
     placement?: 'left' | 'right'
+    size?: string
     min?: number
     max?: number
   }

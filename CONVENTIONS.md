@@ -3,23 +3,23 @@
 > 本文约束 `packages/ui` 的当前组件开发；文档站和 Demo 的差异规则见各目录的 `AGENTS.md`。
 > [AI 协作入口](<AGENTS.md>)提供最小阅读路径，[架构文档](<ARCHITECTURE.md>)解释系统组织，[ADR 索引](<docs/adr/README.md>)说明现行与历史决策。
 >
-> **重写，不是移植**：wot-ui 2.3.2 仅作为 API 与交互参考，不作为源码转换来源。
+> **原生自主实现**：WOT-UI 仅作为设计与交互参考，不作为实现依赖、源码转换来源或强制 API 兼容目标。公开 API 由本项目源码与本地运行时契约定义（ADR-024）。
 > `--wot-*` 命名和原始刻度保留，品牌与亮暗语义由本库独立映射；不宣称默认视觉逐像素一致。
 > 历史重写进度、巡检记录和当时测试数字不是当前验收结果；与源码/门禁冲突时先核对有效 ADR，不自行放宽约束。
 
 ## 0. 源与目标
 
-- **API 参考**：入库的[官方 props fixture](<packages/ui/test/fixtures/wot-ui-2.3.2-props.json>)与[契约守卫](<scripts/check-wot-props.mjs>)；更新 fixture 才需要本地离线官方源码，不假设另一台机器存在 `/tmp/wot-ui`。
-  - 官方属性与交互用于核对契约、事件和边界，**不复制实现代码**。
-  - 运行时守卫不是完整 TypeScript 或真机行为证明，已验证范围见[项目说明](<README.md>)。
-- **目标有两个平级根**：[primitives](<packages/ui/src/primitives/>)（基础件）与[components](<packages/ui/src/components/>)（业务组件）。按组件名定位、生成或测试时都要覆盖双根。
+- **API 契约**：源码、[meta](<packages/ui/meta.json>)与[本地运行时契约](<packages/ui/test/fixtures/vue-lynx-props.json>)。`check:contracts` 检查全部公开组件和内部 props，`check:native` 守护生产依赖边界。
+  - WOT-UI 的设计与交互可供参考，不因上游未接线而保留本项目的空操作；变更已有功能仍须补回归与迁移说明。
+  - `reference:wot` 是可选参考审计，不参与默认验收；运行时契约不等于完整 TypeScript 或真机行为证明。
+- **目标分两层、多包组织**：[primitives](<packages/primitives/src/>)基础件与六个业务域包，门面保留 ConfigProvider；实际根以[包清单](<docs/architecture/packages.json>)为准。
   - `types.ts` — props/类型定义，框架类型来自 `vue-lynx`，公共工厂来自 `../../common/props`。
   - `wd-xxx.vue` — Lynx 原生实现。
   - `index.scss` — 消费 `--wot-*` 令牌的样式；`index.css` 是生成物。
 
 ## 1. 总体原则
 
-1. **API 兼容优先**：保留已声明的 props / slots / events / 组件名 / BEM 契约；差异和验证边界在[差异指南](<docs/guide/differences.md>)记录，不把“参考兼容”泛化为全部功能无差异。
+1. **本项目功能契约优先**：维护已发布的 props / slots / events / 组件名 / BEM 契约；按 Lynx 能力独立实现，不受 WOT-UI 的缺陷或实现细节约束。有意的 API 变更须审查、回归并记录迁移。
 2. **同源令牌，独立品牌**：保留 `--wot-*` 命名和官方原始刻度，品牌与亮暗语义按第 3 节映射，不机械还原为官方默认主色。
 3. **原生性能**：基础反馈优先 CSS；跟手交互正常形态为声明式 MTS，禁止命令式跨线程派发（§10）。已有记录的兼容降级按目标源码和回归处理，不擅自全库换线程。
 4. **为 Lynx 而写**：原生文本、元素、linear/flex 布局和样式通道遵守 §4/§5/§15/§19，不从普通 Vue Web 经验猜引擎行为。
@@ -29,7 +29,7 @@
 ## 2. 目录与文件规范
 
 ```text
-packages/ui/src/<primitives 或 components>/wd-xxx/
+packages/<primitives 或 ui-domain>/src/wd-xxx/
 ├── types.ts          # props/公开类型
 ├── wd-xxx.vue        # Lynx 实现
 ├── index.scss        # 样式源
@@ -46,14 +46,14 @@ packages/ui/src/<primitives 或 components>/wd-xxx/
 
 | 层 | 来源 | 内容 |
 |---|---|---|
-| 原始刻度与品牌 | [theme/base](<packages/ui/src/styles/theme/base/>) | 官方基础刻度及独立品牌，主题无关 |
-| 语义令牌 | [light](<packages/ui/src/styles/theme/light.scss>) / [dark](<packages/ui/src/styles/theme/dark.scss>) | 亮暗主色、文字、表面等映射 |
+| 原始刻度与品牌 | [theme/base](<packages/core/src/styles/theme/base/>) | 官方基础刻度及独立品牌，主题无关 |
+| 语义令牌 | [light](<packages/core/src/styles/theme/light.scss>) / [dark](<packages/core/src/styles/theme/dark.scss>) | 亮暗主色、文字、表面等映射 |
 | 组件令牌 | 各组件 `index.scss` | 组件私有变量，回退到语义/原始刻度 |
-| SCSS 映射 | [variable](<packages/ui/src/styles/variable.scss>) | 通过 CSS 变量和字面量 fallback 消费令牌；fallback 不等于完整默认主题 |
+| SCSS 映射 | [variable](<packages/core/src/styles/variable.scss>) | 通过 CSS 变量和字面量 fallback 消费令牌；fallback 不等于完整默认主题 |
 
 主题入口 `wot-lynx-ui/theme` 包含 base 与 light/dark，不含预设；预设按[ADR-016](<docs/adr/016-theme-presets-on-demand.md>)单独引入。`WdConfigProvider` 的 `theme` 类与 `themeVars` 映射由现有实现处理，fixed 弹层的变量传递使用既有 portal/镜像机制，不自行另建主题来源。
 
-需要 JS 计算颜色的图形使用[theme.ts](<packages/ui/src/common/theme.ts>)；原始色板与[theme-token-parity 测试](<packages/ui/test/unit/theme-token-parity.test.ts>)及 `pnpm check:theme-mirror` 保持一致。不要将品牌原色、语义主色、图形最终色混为一个固定值。
+需要 JS 计算颜色的图形使用[theme.ts](<packages/core/src/common/theme.ts>)；原始色板与[theme-token-parity 测试](<packages/ui/test/unit/theme-token-parity.test.ts>)及 `pnpm check:theme-mirror` 保持一致。不要将品牌原色、语义主色、图形最终色混为一个固定值。
 
 ## 4. .vue 文件模板
 
@@ -167,16 +167,16 @@ import { BLUE, COOLGREY, GREEN, ORANGE, RED } from '../../common/theme'
 import { CONFIG_PROVIDER_KEY, mergeConfig } from '../../composables/global-config'
 ```
 
-设备信息与窗口尺寸经[getSystemInfo](<packages/ui/src/common/util.ts>)读取；它保留宿主 `SystemInfo` 提供的字段，并使用视口覆盖。**官方 `SystemInfo` 只保证屏幕信息，不保证 LynxView 可用高度及安全区**：应用用未加 padding 的根节点 `layoutchange` 回写 `setViewportOverride`，不能把已减去安全区的内容高度再次当全屏视口。
+设备信息与窗口尺寸经[getSystemInfo](<packages/core/src/common/util.ts>)读取；它保留宿主 `SystemInfo` 提供的字段，并使用视口覆盖。**官方 `SystemInfo` 只保证屏幕信息，不保证 LynxView 可用高度及安全区**：应用用未加 padding 的根节点 `layoutchange` 回写 `setViewportOverride`，不能把已减去安全区的内容高度再次当全屏视口。
 
-安全区样式统一使用[useSafeArea](<packages/ui/src/composables/useSafeArea.ts>)：宿主 `getSafeAreaInsets()` 返回当前 LynxView 内仍需避让的逻辑 px（显式 `0` 表示已避让）优先，其次 `SystemInfo.safeAreaInsets`，再将屏幕坐标 `safeArea` 与 `windowTop/windowHeight` 求交；不猜机型或把零占位矩形当整屏遮挡。缺失边使用裸 `env(safe-area-inset-*)` 渐进增强，**不能用带逗号的 Web fallback 语法**。iOS 引擎环境值是窗口级，Android 未必填充；未知值不代表零遮挡，按钮普通 UI 留白必须独立保留，精确避让与旋转仍需宿主及真机验证。旧[useDeviceInfo](<packages/ui/src/composables/useDeviceInfo.ts>)的 `safeArea` 是矩形接口，不用于重复拼装组件安全区 padding。
+安全区样式统一使用[useSafeArea](<packages/core/src/composables/useSafeArea.ts>)：宿主 `getSafeAreaInsets()` 返回当前 LynxView 内仍需避让的逻辑 px（显式 `0` 表示已避让）优先，其次 `SystemInfo.safeAreaInsets`，再将屏幕坐标 `safeArea` 与 `windowTop/windowHeight` 求交；不猜机型或把零占位矩形当整屏遮挡。缺失边使用裸 `env(safe-area-inset-*)` 渐进增强，**不能用带逗号的 Web fallback 语法**。iOS 引擎环境值是窗口级，Android 未必填充；未知值不代表零遮挡，按钮普通 UI 留白必须独立保留，精确避让与旋转仍需宿主及真机验证。旧[useDeviceInfo](<packages/core/src/composables/useDeviceInfo.ts>)的 `safeArea` 是矩形接口，不用于重复拼装组件安全区 padding。
 
 **依赖方向**：common 不得依赖 composables/组件，composables 不得依赖组件；基础件不得依赖业务组件。基础件之间可组合但不引入非法环；业务组件跨族禁止实现/契约借用，族内父子契约互引允许。
 共享的跨族契约放在公共/组合式层；族内 KEY 不为“全图零环”强制下沉。组件族只读[families.json](<docs/architecture/families.json>)，现行规则见[ADR-013](<docs/adr/013-declarative-families.md>)和[依赖 lint](<scripts/review-lint.mjs>)。
 
 ## 8. wd-icon 与 SVG 硬约束
 
-- 默认集合与顺序以[registry](<packages/ui/src/icons/registry.ts>)为准：官方 `wot` 字体集先注册，`iconfont` 为兼容扩展集；裸名字按顺序回退，`集合键:名字` 精确选择。
+- 默认集合与顺序以[registry](<packages/core/src/icons/registry.ts>)为准：官方 `wot` 字体集先注册，`iconfont` 为兼容扩展集；裸名字按顺序回退，`集合键:名字` 精确选择。
 - 内置集合通过对应的生成脚本维护，字体由资产管线随包分发。新增字形先确认实际注册集合，不假设只有某次记录的 180 个图标，也不直接编辑生成字体映射。
 - 组件内部图标优先使用已注册字形；没有对应字形时采用现有 CSS/安全 SVG 路径，不能引入依赖伪元素的 iconfont Web 写法。
 - 字体渲染的 Lynx 约束：CSS 不支持 `::before/::after`，经典
@@ -235,7 +235,7 @@ import { CONFIG_PROVIDER_KEY, mergeConfig } from '../../composables/global-confi
 
 **跟手交互的正常路径是 Lynx 声明式 MTS**：事件在主线程直接派发，worklet 同步更新元素样式；新实现遵守该路径，不新增命令式跨线程 API。
 
-当前 [PickerView](<packages/ui/src/components/wd-picker-view/wd-picker-view.vue>) 与 [Fab](<packages/ui/src/components/wd-fab/wd-fab.vue>) 在源码头部记录了真机文字/触发器兼容降级，保留后台响应式路径。它们是有证据的具体例外，不是禁用全库 MTS 的理由，也不是此次文档校准要自动重写的对象。修改例外前先复现平台问题并跑对应回归。
+当前 [PickerView](<packages/ui-picker/src/wd-picker-view/wd-picker-view.vue>) 与 [Fab](<packages/ui-display/src/wd-fab/wd-fab.vue>) 在源码头部记录了真机文字/触发器兼容降级，保留后台响应式路径。它们是有证据的具体例外，不是禁用全库 MTS 的理由，也不是此次文档校准要自动重写的对象。修改例外前先复现平台问题并跑对应回归。
 
 **唯一允许的 MTS 形态（声明式）**：
 
@@ -534,7 +534,7 @@ bg-color 头像曾因此整组白底白字不可见）。
 这层样式。当前 Vue Lynx 的 `CREATE_TEXT` 会创建匿名原生 text，所以准确的
 问题不是“完全没有 text”，而是缺少明确的 class / 文字样式 / `text-maxline`。
 按钮、标签、单选、多选、分割线、加载文案统一使用
-[WdTextSlot](packages/ui/src/common/textSlot.ts)：只归一普通文字及 Fragment，
+[WdTextSlot](packages/core/src/common/textSlot.ts)：只归一普通文字及 Fragment，
 保留自定义 view/组件、有效空格、数字 0、空锚点和键控结构；不要把任意布局插槽
 整体塞进一个 text。view 负责宽高和 flex 排列，字号/行高直接声明在 text 上。
 回归必须检查渲染出的文字节点和编译后的直接声明，不能仅断言 textContent 存在；

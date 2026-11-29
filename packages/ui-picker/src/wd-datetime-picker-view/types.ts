@@ -120,14 +120,13 @@ export const datetimePickerViewProps = {
   /**
    * 范围选择时，开始时间的最小值，用于处理开始时间和结束时间的联动
    * 类型: number
-   * 注：wot-ui 2.3.2 中声明但未在视图内消费（区间联动由父级 wd-datetime-picker
-   * 的 columnFormatter 完成），此处保留声明以对齐 API，传入不生效。
+   * 日期模式生效，与 minDate/maxDate 取交集；变化时同步修正当前值和列。
    */
   boundaryMinDate: Number,
   /**
    * 范围选择时，结束时间的最大值，用于处理开始时间和结束时间的联动
    * 类型: number
-   * 注：wot-ui 2.3.2 中声明但未在视图内消费，此处保留声明以对齐 API，传入不生效。
+   * 日期模式生效，与 minDate/maxDate 取交集；交集为空时钳制到有效下界。
    */
   boundaryMaxDate: Number
 }

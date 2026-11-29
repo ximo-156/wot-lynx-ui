@@ -6,7 +6,6 @@ import { cleanup, render } from '../render'
 import { fireEvent } from '../fire-event'
 import { addUnit, pause } from '@wot-lynx/core/common/util'
 import { configureHost } from '@wot-lynx/core/common/host'
-import { hasWotRef } from '../helpers/wot-ref'
 import Grid from '@wot-lynx/ui-layout/wd-grid'
 import GridItem from '@wot-lynx/ui-layout/wd-grid-item'
 import Row from '@wot-lynx/ui-layout/wd-row'
@@ -22,7 +21,6 @@ import AddressEdit from '@wot-lynx/ui-form/wd-address-edit'
 import SubmitBar from '@wot-lynx/ui-display/wd-submit-bar'
 import ShareSheet from '@wot-lynx/ui-feedback/wd-share-sheet'
 import Coupon from '@wot-lynx/ui-display/wd-coupon'
-import WotUi from '../../src/components/wot-ui/wot-ui.vue'
 import { normalizeTableSpan, resolveTableRows } from '../../../ui-display/src/wd-table/layout'
 import { compRead } from '../helpers/component-roots'
 
@@ -363,21 +361,14 @@ describe('table metadata, sorting, slots and shared row tracks', () => {
   })
 })
 
-describe('local-only extensions (not official wot 2.3.2 parity)', () => {
-  // 参考副本不入库（.gitignore 第 154 行），CI 上必然缺失 → 显式跳过而非 ENOENT
-  it.skipIf(!hasWotRef())('classifies four nonofficial components and the official empty wot-ui placeholder', () => {
-    for (const name of ['wd-address-edit', 'wd-submit-bar', 'wd-share-sheet', 'wd-coupon']) {
-      expect(existsSync(resolve(__dirname, '..', `../../../.wot-ref/src-2.3.2/components/${name}/${name}.vue`))).toBe(false)
+describe('native library components', () => {
+  it('includes every native component in its own metadata without an upstream placeholder', () => {
+    const meta = JSON.parse(readFileSync(resolve(__dirname, '../../meta.json'), 'utf8'))
+    for (const name of ['wd-address-edit', 'wd-submit-bar', 'wd-share-sheet', 'wd-coupon', 'wd-bar-code', 'wd-pull-refresh']) {
+      expect(meta[name]).toBeDefined()
     }
-    const reference = readFileSync(resolve(__dirname, '../../../../.wot-ref/src-2.3.2/components/wot-ui/wot-ui.vue'), 'utf8')
-    expect(reference).toContain('<view></view>')
-  })
-
-  it('keeps wot-ui empty placeholder and its local class/style convenience explicit', () => {
-    const { container } = render({ setup: () => () => h('view', null, [h(WotUi, { customClass: 'custom-ui', customStyle: 'padding: 4px;' }, { default: () => text('ignored slot') })]) } as any)
-    expect(element(container, '.wot-ui').classList.contains('custom-ui')).toBe(true)
-    expect(element(container, '.wot-ui').style.padding).toBe('4px'); expect(element(container, '.wot-ui').childElementCount).toBe(0)
-    expect(css('wot-ui')).toContain('.wot-ui'); expect(css('wot-ui')).not.toContain('.wd-wot-ui')
+    expect(meta['wot-ui']).toBeUndefined()
+    expect(existsSync(resolve(__dirname, '../../src/components/wot-ui'))).toBe(false)
   })
 
   it('shows numeric zero/decimal prices, slots, button flags and no-argument submit', async () => {

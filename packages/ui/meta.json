@@ -149,8 +149,8 @@
       {"name":"readonly","type":"boolean | null","default":"null","description":"只读"},
       {"name":"trueValue","type":"string | number | boolean","default":"true","description":"选中值，在 checkbox-group 中使用无效，需同 false-value 一块使用"},
       {"name":"falseValue","type":"string | number | boolean","default":"false","description":"非选中时的值，在 checkbox-group 中使用无效，需同 true-value 一块使用"},
-      {"name":"size","type":"string","options":"large","description":"设置大小"},
-      {"name":"maxWidth","type":"string","description":"文字位置最大宽度"},
+      {"name":"size","type":"string","options":"large","description":"设置大小，large 使用大号文字和图标；单项可覆盖分组"},
+      {"name":"maxWidth","type":"string","description":"标签最大宽度，支持 CSS 长度；设置后文本单行省略"},
       {"name":"placement","type":"CheckboxPlacement","options":"left | right","description":"文本位置"},
       {"name":"direction","type":"CheckboxDirection","options":"horizontal | vertical","description":"布局方向"},
       {"name":"customLabelClass","type":"string","description":"自定义label文本类名"}
@@ -2452,8 +2452,8 @@
       {"name":"minSecond","type":"number","default":"0","description":"最小秒"},
       {"name":"maxSecond","type":"number","default":"59","description":"最大秒"},
       {"name":"immediateChange","type":"boolean","default":"false","description":"拖动过程中是否立即更新"},
-      {"name":"boundaryMinDate","type":"number","description":"范围选择时，开始时间的最小值，用于处理开始时间和结束时间的联动 注：wot-ui 2.3.2 中声明但未在视图内消费（区间联动由父级 wd-datetime-picker 的 columnFormatter 完成），此处保留声明以对齐 API，传入不生效。"},
-      {"name":"boundaryMaxDate","type":"number","description":"范围选择时，结束时间的最大值，用于处理开始时间和结束时间的联动 注：wot-ui 2.3.2 中声明但未在视图内消费，此处保留声明以对齐 API，传入不生效。"}
+      {"name":"boundaryMinDate","type":"number","description":"范围选择时，开始时间的最小值，用于处理开始时间和结束时间的联动 日期模式生效，与 minDate/maxDate 取交集；变化时同步修正当前值和列。"},
+      {"name":"boundaryMaxDate","type":"number","description":"范围选择时，结束时间的最大值，用于处理开始时间和结束时间的联动 日期模式生效，与 minDate/maxDate 取交集；交集为空时钳制到有效下界。"}
     ]
   },
   "wd-picker": {

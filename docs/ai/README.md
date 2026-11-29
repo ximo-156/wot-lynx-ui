@@ -11,9 +11,9 @@
 | 理解项目/安装使用 | [项目说明](<../../README.md>)、[根配置](<../../package.json>)、[快速开始](<../guide/quick-start.md>) | 不猜 Vue/Node/pnpm 版本，不把全局标签当命名导出 |
 | 修改组件 | [UI 指引](<../../packages/ui/AGENTS.md>)、[组件规范](<../../CONVENTIONS.md>)、目标 SFC/类型及相关测试 | 不只找 components，基础件在另一个根 |
 | 修改事件/弹层 | [事件与平台规范](<../../CONVENTIONS.md>)、[fire-event](<../../packages/ui/test/fire-event.ts>)、[事件矩阵测试](<../../packages/ui/test/component/event-registry-all-components.test.ts>) | 合成 click、DOM 监听数组支持不证明真机行为 |
-| 修改样式/主题 | [Style Funnel](<../../packages/ui/src/common/style.ts>)、[主题入口](<../../packages/ui/src/styles/theme/index.scss>)、[JS 镜像](<../../packages/ui/src/common/theme.ts>) | 不靠省略键清样式，不把品牌原色当所有语义色 |
+| 修改样式/主题 | [Style Funnel](<../../packages/core/src/common/style.ts>)、[主题入口](<../../packages/core/src/styles/theme/index.scss>)、[JS 镜像](<../../packages/core/src/common/theme.ts>) | 不靠省略键清样式，不把品牌原色当所有语义色 |
 | 修改跟手交互 | [MTS 决策](<../adr/011-declarative-mts.md>)、[组件规范 §10/§21](<../../CONVENTIONS.md>)、目标实现与 MTS/手势回归 | 不把 Vitest worklet 垫片当生产编译器，不泛化已记录的降级 |
-| 修改原生/宿主能力 | [原生分层决策](<../adr/022-native-capability-layer.md>)、[native](<../../packages/ui/src/common/native.ts>)、[host](<../../packages/ui/src/common/host.ts>)、[platform](<../../packages/ui/src/common/platform.ts>) | 不恢复 uni 层，不把能力 getter 解构成静态快照 |
+| 修改原生/宿主能力 | [原生分层决策](<../adr/022-native-capability-layer.md>)、[native](<../../packages/core/src/common/native.ts>)、[host](<../../packages/core/src/common/host.ts>)、[platform](<../../packages/core/src/common/platform.ts>) | 不恢复 uni 层，不把能力 getter 解构成静态快照 |
 | 调整依赖/组件根 | [组件族决策](<../adr/013-declarative-families.md>)、[族声明](<../architecture/families.json>)、[脚本指引](<../../scripts/AGENTS.md>) | 族内环不等于回归，不自动更新基线放行 |
 | 修改演示/文档 | [Demo 指引](<../../packages/demo/AGENTS.md>)或[文档指引](<../AGENTS.md>) | VitePress DOM 预览及源码别名不是 npm/真机契约 |
 | 修改生成/迁移工具 | [脚本指引](<../../scripts/AGENTS.md>)及对应实现、独立测试 | 不手改下游产物，不让测试复制生产算法而假绿 |
@@ -28,7 +28,7 @@
 4. 在[测试目录](<../../packages/ui/test/>)找组件名/相关行为，选择相似实现和回归。按名称读产物的测试使用[双根 helper](<../../packages/ui/test/helpers/component-roots.ts>)。
 5. 演示入口分别是[Showcase](<../../packages/demo/src/showcase/Showcase.vue>)、[设备清单](<../../packages/demo/src/device-test/App.vue>)和[文档预览 demos](<../.vitepress/theme/demos/>)；最后一种有 DOM 垫片/源码别名，不能直接作为消费者范例。
 
-例如修改按钮，先读[按钮实现](<../../packages/ui/src/primitives/wd-button/wd-button.vue>)与[类型](<../../packages/ui/src/primitives/wd-button/types.ts>)，而不是从业务根猜目录。组件名清单仍由源码目录生成，本页不维护第二份 106 项列表。
+例如修改按钮，先读[按钮实现](<../../packages/primitives/src/wd-button/wd-button.vue>)与[类型](<../../packages/primitives/src/wd-button/types.ts>)，而不是从业务根猜目录。组件名清单仍由源码目录生成，本页不维护第二份 106 项列表。
 
 ## 3. 写入前记录现状
 
@@ -38,6 +38,8 @@
 git status --short
 pnpm check:index
 pnpm check:deps
+pnpm check:native
+pnpm check:contracts
 pnpm check:meta
 pnpm check:docs
 pnpm check:snapshot
@@ -79,6 +81,9 @@ pnpm --filter wot-lynx-ui exec vitest run --project component test/regression/ov
 ### B. 修改 API
 
 ```bash
+pnpm gen:contracts
+pnpm check:native
+pnpm check:contracts
 pnpm gen:meta
 pnpm gen:docs
 pnpm check:meta
@@ -98,7 +103,7 @@ pnpm gen:component wd-xxx --title="中文名" --dry-run
 pnpm gen:component wd-xxx --title="中文名"
 ```
 
-脚手架创建源码/测试并生成 CSS、barrel，**不代表组件、meta、文档和 Demo 已全部完成**。替换占位 props/模板，补中文名称表、可运行演示和设备覆盖，再生成 meta/文档/快照，运行依赖、导出与对应测试。官方参考中不存在的扩展不冒充官方兼容覆盖。
+脚手架创建源码/测试并生成 CSS、barrel，**不代表组件、meta、文档和 Demo 已全部完成**。替换占位 props/模板，补中文名称表、可运行演示和设备覆盖，再生成 meta/文档/快照，运行依赖、导出与对应测试。所有组件均纳入本项目完整契约，不按上游是否存在划分验证等级。
 
 ### D. 修改样式或主题
 

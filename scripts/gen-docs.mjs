@@ -291,7 +291,7 @@ function genDoc(name, comp) {
   lines.push(`组件导入名：\`${pascal(name)}\`，模板中使用 \`<${pascal(name)}>\`。`, '')
   lines.push('## 介绍', '')
   lines.push(
-    `${cn}组件，API 与 wot-ui 对齐；样式基于与 wot-ui 2.3.2 同源的 \`--wot-*\` 设计令牌。`
+    `${cn}组件，基于 Vue Lynx 原生实现；API 以本项目源码与契约为准，样式使用本项目的 \`--wot-*\` 设计令牌。`
   )
   lines.push('')
 

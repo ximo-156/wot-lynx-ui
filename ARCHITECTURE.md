@@ -110,7 +110,7 @@ scripts/                 生成、构建、契约检查、迁移
 ### 2.1 质量属性优先级
 
 1. **可扩展性** — 组件 106 → 300 时，架构成本接近线性。
-2. **稳定性** — 平台约束不可违反（崩溃 > 样式错 > 功能缺），API 兼容是底线。
+2. **稳定性** — 平台约束不可违反（崩溃 > 样式错 > 功能缺），本项目公开 API 与功能回归是底线。
 3. **可维护性** — 新人 1 天内产出合规组件；契约变更只改一处。
 4. **性能** — 高频交互跟手、首屏可接受、包体可控。
 5. **生态友好** — 机器可读、可被工具链与 AI 消费。
@@ -137,7 +137,7 @@ scripts/                 生成、构建、契约检查、迁移
 - **INV-5 声明式 MTS**：MTS 唯一允许形态为 `main-thread-bind*` + `useMainThreadRef` + `'main thread'`；禁止命令式派发与 worklet 互相闭包引用。现有兼容降级遵守[组件规范 §10](<CONVENTIONS.md>)及目标源码证据，不自动重写。
 - **INV-6 能力经现有适配层**：引擎能力用 native，宿主能力用 host，可用性由 `getPlatform().capabilities` 实时派生；设备/窗口信息用既有工具。PlatformAdapter 不是另一个 measure/navigate 方法门面。
 - **INV-7 契约有源**：源码是公开 API 事实来源，meta 是推导生成物，组件文档/侧边栏及 diff 消费 meta；barrel 由双根目录生成，不手填第二套清单。
-- **INV-8 兼容有边界**：保留已声明的 wot-ui 2.3.2 对应 API，差异见[差异指南](<docs/guide/differences.md>)；运行时 prop 守卫不是完整 TypeScript/真机行为证明。
+- **INV-8 原生自主契约**：WOT-UI 仅作设计与交互参考；公开 API 由本项目源码、meta 与本地运行时契约定义。生产代码不得依赖 WOT-UI/uni-app 运行时，参考对照不进入默认门禁；现有应用 API 的变更仍须审查、回归与迁移。详见[ADR-024](<docs/adr/024-native-owned-contracts.md>)。
 
 ---
 

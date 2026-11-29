@@ -36,7 +36,8 @@ const values = ref<string[]>(['a'])
             <wd-checkbox name="b">按钮</wd-checkbox>
           </wd-checkbox-group>
         </view>
-        <view class="wd-h5-demo__row" style="margin-top: 8px">
+        <!-- 相邻块的上下 margin 会折叠，显式保留禁用项前的 16px 间距。 -->
+        <view class="wd-h5-demo__row" style="margin-top: 16px">
           <wd-checkbox name="a" disabled>禁用</wd-checkbox>
           <wd-checkbox name="b" disabled model-value>选中且禁用</wd-checkbox>
         </view>

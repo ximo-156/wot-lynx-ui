@@ -1,6 +1,6 @@
 # 与 wot-ui 的差异
 
-wot-lynx-ui 以 wot-ui 2.3.2 的 API、交互和度量为参考，在 Lynx 原生渲染管线上独立实现，默认使用项目紫色品牌主题，**不宣称默认视觉逐像素一致**。运行时 props 守卫和 API 清单不能证明所有 TypeScript 类型、交互或 Android/iOS 真机行为都已一致；以下记录已知的实现差异与能力边界。
+wot-lynx-ui 是基于 Vue Lynx 的独立原生组件库，WOT-UI 仅作为设计与交互参考。本项目不承诺复现 WOT-UI 的全部 API、实现细节或缺陷；当前公开 API 由自身源码、meta 与本地运行时契约定义。下列对照用于说明平台能力和存量调用方式，不是强制兼容清单；真机行为必须另行验证。
 
 ## 使用方式差异
 
@@ -10,9 +10,9 @@ wot-lynx-ui 以 wot-ui 2.3.2 的 API、交互和度量为参考，在 Lynx 原�
 | 项目 | wot-ui | wot-lynx-ui |
 | --- | --- | --- |
 | 组件标签 | `<wd-button>` | `<WdButton>`（PascalCase）；或安装 `pluginWotLynxTags` 插件后继续使用 `<wd-button>` |
-| 引入方式 | `import WdButton from 'wot-ui/components/wd-button/wd-button.vue'` | `import { WdButton } from 'wot-lynx-ui'` |
+| 引入方式 | `import WdButton from 'wot-ui/components/wd-button/wd-button.vue'` | `import { Button as WdButton } from 'wot-lynx-ui'` |
 | 主题引入 | `@import '@/uni_modules/wot-ui/styles/theme/index.scss'` | `import 'wot-lynx-ui/theme'` |
-| 样式定制 | SCSS 变量覆盖 | CSS 变量覆盖（`--wot-*` 令牌体系，与 wot-ui 同源同值） |
+| 样式定制 | SCSS 变量覆盖 | CSS 变量覆盖（保留 `--wot-*` 名称，品牌与亮暗语义由本项目维护） |
 
 ## 废弃工具导出移除
 
@@ -60,7 +60,7 @@ Lynx 的百分比高度只相对「已确定高度」的父级解析：中间层
 
 ## 安全区与弹层扩展
 
-`Popup.safeAreaInsetTop` 是本库针对 Lynx 的扩展，默认 `true`：顶部预留安全距离，底部/侧边弹层的最大高度也相应限界；显式 `false` 可关闭。它与宽屏 `responsive` 一样，不计入 wot-ui 官方 props 覆盖。原有 `safeAreaInsetBottom` 的默认值保持不变，日历确认区域另保留普通 UI 间距。
+`Popup.safeAreaInsetTop` 是本库针对 Lynx 的扩展，默认 `true`：顶部预留安全距离，底部/侧边弹层的最大高度也相应限界；显式 `false` 可关闭。它与宽屏 `responsive` 一样，纳入本项目完整运行时契约。原有 `safeAreaInsetBottom` 的默认值保持不变，日历确认区域另保留普通 UI 间距。
 
 精确安全区以当前 LynxView 内的剩余遮挡为准，宿主已经避让时返回明确 `0`。屏幕安全矩形只能在窗口原点确知时换算；缺失原点不能把兼容默认的零当成真实坐标。iOS 的 CSS env 可能是窗口级，Android 宿主未必填充；详见[真机测试指南](<./device-testing.md>)的两端接入与复验步骤。
 
@@ -146,7 +146,7 @@ configureHost({
 })
 ```
 
-宿主专属能力的完整契约见 `packages/ui/src/common/host.ts`；`configureHost(null)`
+宿主专属能力的完整契约见 `packages/core/src/common/host.ts`；`configureHost(null)`
 撤回注入，回到 Native Module 探测。
 
 ### 视频播放的宿主要求
@@ -171,17 +171,19 @@ configureHost({
 | `WdCircle` 渐变色 / `WdQrCode` 渐变 | 降级为纯色 | Lynx 引擎 SVG content 仅支持 `svg`/`g`/`path`/`rect`/`circle`/`polyline`，`linearGradient`/`stop`/`defs` 会触发真机 `PaintingContext.insertNode` "unknown child signature" 致命异常（错误码 9902），渲染路径取首个色标作为纯色（导出 data URI 仍为标准 SVG 渐变） |
 | `WdQrCode` / `WdBarCode` | SVG 实现 | 二维码编码器（Byte 模式 / 版本 1-10 / Reed-Solomon 纠错 / 掩码评估）在后台线程运行，产出模块矩阵后以 SVG `rect` 平铺；条形码为 Code128 编码 |
 
-## props 差异
+## 原生功能与历史属性
 
-以下 wot-ui 的小程序专有 props **保留类型定义**（API 兼容，传入不报错）但**无实际效果**：
+- `Checkbox.size="large"` 实际设置大号文字与图标；未设置时继承 CheckboxGroup.size，显式空串可恢复单项普通尺寸。`maxWidth` 约束标签宽度并单行省略；撤回属性会清除覆盖。
+- `DatetimePickerView.boundaryMinDate` / `boundaryMaxDate` 在日期模式下与 minDate/maxDate 取交集，动态更新列与修正值；边界无交集时下界优先。time 模式继续使用 minHour/maxHour 等时分秒配置。
+- `Button.openType` 及相关信息经宿主 `openType` 能力处理；缺少宿主能力时不会伪造成功。按压反馈使用原生 CSS，历史小程序 hover 时序参数不代表 Lynx 具备相同平台行为。
+- `Cell.to` / `replace` 通过导航事件与宿主能力处理；未接入宿主路由时由业务消费事件。
+- Signature / ImgCropper 的位图格式与质量需要宿主 Canvas 2D；SVG 导出仍保留自己的能力边界。
 
-- `WdButton`：`open-type`、`scope`、`lang`、`session-from`、`send-message-*`、`app-parameter`、`show-message-card`、`hover-start-time`、`hover-stay-time`、`hover-stop-propagation`
-- `WdCell`：`to`、`replace`（跳转改由 `navigate` 事件 + 宿主模块完成；无宿主时只抛事件）
-- `WdSignature`：`fileType`、`quality`（SVG 矢量导出下为位图概念，无意义）
+本项目不再为了模仿参考实现而故意保留可实现功能的空操作。小程序专属元数据仍可能作为历史属性保留，具体支持范围见属性说明；不要由“类型存在”推导平台能力可用。
 
 ## 已适配保留的能力
 
-- 以官方 101 个顶层目录（含空占位）及内部 props 模块的版本化快照做运行时守卫；主入口为 100 个官方有效对应组件与 6 个本地扩展。完整 TypeScript 类型、所有 slots/events 行为和真机验收分别验证，不能由 prop 守卫推导
+- 全部 106 个公开组件及 5 个内部 props 模块使用本项目的运行时契约；`check:contracts` 与 `check:native` 参与默认验证。可选 `reference:wot` 仅输出历史对照，不决定功能实现。完整类型、交互和真机行为分别验证
 - 16 种语言包（`Locale`）
 - `useToast` / `useNotify` 等函数式 API
 - BEM 类名结构（`wd-xxx__element--modifier`）

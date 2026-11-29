@@ -12,7 +12,7 @@
 ## 2. 这个项目是什么
 
 - pnpm monorepo：Vue Lynx 原生组件库、Rspeedy 双端 Demo、VitePress 文档站。
-- wot-ui 2.3.2 是 API/交互参考，不是可直接复制的实现；兼容范围见[项目说明](<README.md>)和[差异指南](<docs/guide/differences.md>)。
+- WOT-UI 仅是设计/交互参考，不是实现依赖或强制 API 兼容目标。以本项目源码、meta 与本地运行时契约为准；现行定位见[项目说明](<README.md>)和[ADR-024](<docs/adr/024-native-owned-contracts.md>)。
 - 仓库开发要求 Node.js >= 20；pnpm 版本和依赖锁定以[根配置](<package.json>)与[锁文件](<pnpm-lock.yaml>)为准，不自行升级。
 - 主包是源码分发；`dist` 是入口桥接层，不代表可以在裸 Node/SSR 中运行 Vue SFC。
 
@@ -36,7 +36,7 @@
 ## 4. 必须记住的项目约束
 
 1. 库源码使用 `vue-lynx`；文档站是 Vue DOM 预览，有自己的适配规则，不能全仓库机械替换 import。
-2. 两个组件根是 `src/primitives` 与 `src/components`；按名称定位时必须同时考虑两个根。
+2. 基础件与业务组件是两个逻辑层，实际分布在 primitives、六个域包和 ui 门面；根路径以 `docs/architecture/packages.json` 为准，不假设都在 packages/ui/src。
 3. 命名导出目前是 `Button`、`Cell` 等；局部可 `import { Button as WdButton }`，全局插件注册 `WdButton`。这三种名字不要混用。
 4. Lynx 原生节点点击使用 `tap`；组件对外的 `click` API可保留并转发。不要把原生 `@click` 或测试合成的 click 当成真机行为。
 5. 跟手交互的正常实现使用声明式 MTS；禁止命令式 `runOnMainThread` / `runOnBackground` / `lynxWorkletImpl` 探测，worklet 不可互相闭包引用。已有明确记录的兼容降级先读实现与回归，不擅自换线程。
@@ -54,6 +54,8 @@
 # 小范围、只读的现状检查
 pnpm check:index
 pnpm check:deps
+pnpm check:native
+pnpm check:contracts
 pnpm check:meta
 pnpm check:docs
 pnpm check:snapshot
@@ -71,6 +73,6 @@ pnpm --filter wot-lynx-ui exec vitest run --project unit test/unit/meta-generate
 
 ## 6. 上下文范围
 
-默认不整树扫描 `node_modules/`、`.pnpm-store/`、`.git/`、`dist/`、缓存、字体和生成截图。确需核对框架行为时，只读具体依赖文件并说明依据。官方运行时契约有[入库 fixture](<packages/ui/test/fixtures/wot-ui-2.3.2-props.json>)；不要假设另一台机器也存在 `/tmp` 或本地参考包。
+默认不整树扫描 `node_modules/`、`.pnpm-store/`、`.git/`、`dist/`、缓存、字体和生成截图。确需核对框架行为时，只读具体依赖文件并说明依据。本项目运行时契约有[入库生成物](<packages/ui/test/fixtures/vue-lynx-props.json>)；WOT-UI 对照仅在显式运行 `reference:wot` 时使用，不能恢复为默认兼容门禁。不要假设另一台机器存在本地参考包。
 
 如所用 AI 工具不自动识别 `AGENTS.md`，在任务开始显式要求它读取本入口和对应子目录指引；本仓库不假设所有工具都会自动加载规则。

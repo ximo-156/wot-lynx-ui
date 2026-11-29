@@ -41,6 +41,15 @@ const datePickerview = ref<PickerViewExpose>()
 const innerValue = ref<string | number | null>(null)
 const pickerValue = ref<Array<Numeric>>([])
 
+// 视图自主管理范围交集；动态边界越出全局范围时钳制，交集为空时下界优先。
+const dateBounds = computed(() => {
+  const min = props.minDate
+  const max = Math.max(min, props.maxDate)
+  const lower = Number.isFinite(props.boundaryMinDate) ? range(props.boundaryMinDate!, min, max) : min
+  const upper = Number.isFinite(props.boundaryMaxDate) ? range(props.boundaryMaxDate!, lower, max) : max
+  return { min: lower, max: upper }
+})
+
 /** 列数据：依赖 innerValue */
 const columns = computed(() => {
   const { formatter, columnFormatter } = props
@@ -89,7 +98,7 @@ watch(
 watch(
   [() => props.type, () => props.useSecond, () => props.minDate, () => props.maxDate,
     () => props.minHour, () => props.maxHour, () => props.minMinute, () => props.maxMinute,
-    () => props.minSecond, () => props.maxSecond],
+    () => props.minSecond, () => props.maxSecond, () => props.boundaryMinDate, () => props.boundaryMaxDate],
   () => updateColumnValue(correctValue(innerValue.value ?? props.modelValue))
 )
 
@@ -154,7 +163,7 @@ function getRanges(): Array<{ type: DatetimePickerViewColumnType; range: number[
  */
 function getBoundary(type: 'min' | 'max', innerValue: number) {
   const value = new Date(innerValue)
-  const boundary = new Date(props[`${type}Date`])
+  const boundary = new Date(dateBounds.value[type])
   const year = boundary.getFullYear()
   let month: number = 1
   let date: number = 1
@@ -250,7 +259,7 @@ function correctValue(value: string | number | Date): string | number {
   const isDateType = props.type !== 'time'
   if (isDateType && !isValidDate(value)) {
     // 是Date类型，但入参不可用，使用最小时间戳代替
-    value = props.minDate
+    value = dateBounds.value.min
   } else if (!isDateType && !value) {
     // 非Date类型，无入参，使用最小小时代替
     value = props.useSecond ? `${padZero(props.minHour)}:00:00` : `${padZero(props.minHour)}:00`
@@ -285,11 +294,11 @@ function correctValue(value: string | number | Date): string | number {
   let timestamp = parsed.getTime()
   if (Number.isNaN(timestamp)) {
     timestamp = Number(value)
-    if (Number.isNaN(timestamp)) {
-      return props.minDate
+    if (!Number.isFinite(timestamp)) {
+      return dateBounds.value.min
     }
   }
-  return Math.min(Math.max(timestamp, props.minDate), props.maxDate)
+  return range(timestamp, dateBounds.value.min, dateBounds.value.max)
 }
 
 function onPickStart() {

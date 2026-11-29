@@ -12,6 +12,10 @@
     "gen:index": "node scripts/gen-index.mjs",
     "gen:component": "node scripts/gen-component.mjs",
     "gen:meta": "node scripts/gen-meta.mjs",
+    "gen:contracts": "node scripts/gen-runtime-contract.mjs",
+    "check:native": "node scripts/check-native-boundary.mjs",
+    "check:contracts": "node scripts/gen-runtime-contract.mjs --check",
+    "reference:wot": "node scripts/check-wot-props.mjs",
     "gen:docs": "node scripts/gen-docs.mjs",
     "api:diff": "node scripts/api-diff.mjs",
     "codemod": "node scripts/codemod.mjs",
@@ -37,7 +41,7 @@
     "docs:dev": "pnpm --filter wot-lynx-ui-docs run dev",
     "docs:build": "pnpm --filter wot-lynx-ui-docs run build",
     "check:worklets": "node scripts/check-worklets.mjs",
-    "verify": "pnpm check:index && pnpm check:exports && pnpm check:deps && pnpm check:snapshot && pnpm check:meta && pnpm check:docs && pnpm check:device-coverage && pnpm check:theme-mirror && pnpm build:css && pnpm typecheck && pnpm test && pnpm build:demo && pnpm check:worklets"
+    "verify": "pnpm check:index && pnpm check:exports && pnpm check:deps && pnpm check:snapshot && pnpm check:native && pnpm check:contracts && pnpm check:meta && pnpm check:docs && pnpm check:device-coverage && pnpm check:theme-mirror && pnpm build:css && pnpm typecheck && pnpm test && pnpm build:demo && pnpm check:worklets"
   },
   "packageManager": "pnpm@10.24.0",
   "engines": {

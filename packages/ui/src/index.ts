@@ -1,5 +1,5 @@
 /*
- * wot-lynx-ui — 基于 Vue Lynx 的 wot-ui API 兼容组件库（重写版）
+ * wot-lynx-ui — 基于 Vue Lynx 的独立原生组件库（WOT-UI 仅作设计参考）
  *
  * 使用方式：
  *   1. 引入主题：import 'wot-lynx-ui/theme'（提供 --wot-* 设计令牌）；

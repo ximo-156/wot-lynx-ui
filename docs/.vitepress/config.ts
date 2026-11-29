@@ -43,7 +43,7 @@ const LYNX_NATIVE_TAGS = new Set([
 
 export default defineConfig({
   title: 'wot-lynx-ui',
-  description: '基于 Vue Lynx 的 wot-ui 适配组件库 — 原生性能、样式一致、API 兼容',
+  description: '基于 Vue Lynx 的独立原生组件库 — 原生交互、独立契约与完整组件能力',
   lang: 'zh-CN',
   base: '/',
   // 仓库 AI 指引使用源码/Git 相对路径，供助手读取，不作为消费者站点页面。

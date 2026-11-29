@@ -6,9 +6,8 @@
  *   （CONVENTIONS §6 事件映射 / §14 同名事件）；
  * - 圆形、方形、dot、按钮及不确定态使用 wot-ui 2.3.2 原始字体字形；
  *   原生 text 渲染官方随包字体，不再以近似图标或 CSS 轮廓替代；
- * - size / maxWidth 在 wot-ui 2.3.2 参考实现的模板与样式中均未消费，
- *   此处保持一致：props 保留声明（API 对齐）但不产生副作用；
- * - customStyle 为字符串，经 parseStyle 归一为对象后下发（CONVENTIONS §19）。
+ * - size 支持 large 并继承分组尺寸；maxWidth 限制标签宽度并显示单行省略；
+ * - 颜色与自定义样式使用对象出口，状态切换时显式清除旧值。
  */
 <script lang="ts" setup>
 import './index.css'
@@ -18,7 +17,8 @@ import WdIcon from '../wd-icon/wd-icon.vue'
 import { checkboxProps, type CheckboxDirection, type CheckboxExpose, type CheckboxPlacement, type CheckboxType } from './types'
 import { useCheckboxGroup } from '@wot-lynx/core/composables/useCheckboxGroup'
 import { useFormDisabled } from '@wot-lynx/core/composables/useFormDisabled'
-import { getPropByPath, isDef, parseStyle } from '@wot-lynx/core/common/util'
+import { addUnit, getPropByPath, isDef, parseStyle } from '@wot-lynx/core/common/util'
+import { createStyleResolver, resolveStyle } from '@wot-lynx/core/common/style'
 import { WdTextSlot } from '@wot-lynx/core/common/textSlot'
 
 const props = defineProps(checkboxProps)
@@ -119,29 +119,25 @@ const placementValue = computed<CheckboxPlacement>(() => {
   return getPropByPath(checkboxGroup.value, 'props.placement') || 'left'
 })
 
-const iconStyle = computed(() => {
-  if (isButton.value) return ''
-  if ((isChecked.value || props.indeterminate) && checkedColorValue.value) {
-    return `color: ${checkedColorValue.value}`
-  }
-  if (!isChecked.value && uncheckedColorValue.value) {
-    return `color: ${uncheckedColorValue.value}`
-  }
-  return ''
-})
+const sizeValue = computed(() => props.size ?? checkboxGroup.value?.props.size)
+const labelStyle = computed(() => resolveStyle({ maxWidth: '' }, { maxWidth: props.maxWidth ? addUnit(props.maxWidth) : '' }))
+const iconStyle = computed(() => resolveStyle({ color: '' }, {
+  color: isButton.value ? '' : (isChecked.value || props.indeterminate) ? checkedColorValue.value : uncheckedColorValue.value
+}))
 
 const rootClass = computed(() => {
   const classes = ['wd-checkbox', `wd-checkbox--${placementValue.value}`]
   classes.push(isButton.value ? 'is-button' : `wd-checkbox--${directionValue.value}`)
   if (isChecked.value) classes.push('is-checked')
   if (props.indeterminate) classes.push('is-indeterminate')
+  if (sizeValue.value === 'large') classes.push('is-large')
   if (disabledValue.value) classes.push('is-disabled')
   if (props.customClass) classes.push(props.customClass)
   return classes.join(' ')
 })
 
-/** 根节点样式：customStyle 经 parseStyle 归一为对象（CONVENTIONS §19） */
-const rootStyle = computed(() => parseStyle(props.customStyle))
+const resolveRootStyle = createStyleResolver()
+const rootStyle = computed(() => resolveRootStyle(parseStyle(props.customStyle)))
 
 watch(
   () => props.name,
@@ -204,8 +200,8 @@ function toggle(event?: any) {
 
 <template>
   <view :class="rootClass" :style="rootStyle" @tap="toggle">
-    <view v-if="$slots.default" :class="['wd-checkbox__label', customLabelClass]">
-      <WdTextSlot text-class="wd-checkbox__label-text" :text-maxline="isButton ? 1 : undefined"><slot /></WdTextSlot>
+    <view v-if="$slots.default" :class="['wd-checkbox__label', customLabelClass]" :style="labelStyle">
+      <WdTextSlot text-class="wd-checkbox__label-text" :text-maxline="isButton || maxWidth ? 1 : undefined"><slot /></WdTextSlot>
     </view>
 
     <template v-if="isButton">

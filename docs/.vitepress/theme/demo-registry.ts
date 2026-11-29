@@ -14,11 +14,15 @@
 import { defineAsyncComponent, h, onMounted, ref, type Component, type VNodeChild } from 'vue'
 
 const curatedDemos = import.meta.glob<{ default: Component }>('./demos/*.vue')
-const componentModules = import.meta.glob<{ default: Component }>(
-  '../../../packages/ui/src/components/*/wd-*.vue'
-)
+// ADR-023：基础件与业务域包均已迁出 ui 门面，兜底演示也要覆盖实际组件根。
+const componentModules = import.meta.glob<{ default: Component }>([
+  '../../../packages/primitives/src/wd-*/wd-*.vue',
+  '../../../packages/ui-*/src/wd-*/wd-*.vue',
+  '../../../packages/ui/src/components/wd-*/wd-*.vue'
+])
 
-const compPath = (slug: string) => `../../../packages/ui/src/components/wd-${slug}/wd-${slug}.vue`
+export const componentLoader = (slug: string) => Object.entries(componentModules)
+  .find(([file]) => file.endsWith(`/wd-${slug}/wd-${slug}.vue`))?.[1]
 
 /** 常见文本类 props 的示例值（兜底演示用） */
 const SAMPLE_TEXT: Record<string, string> = {
@@ -183,7 +187,7 @@ function sampleProps(Comp: Component, extra?: Record<string, unknown>): Record<s
 
 /** 兜底演示统一渲染入口（异步加载组件 + 规格化 props） */
 export function createGenericDemo(slug: string): Component {
-  const loader = componentModules[compPath(slug)]
+  const loader = componentLoader(slug)
   if (!loader) {
     return defineAsyncComponent({
       loader: () =>
@@ -201,7 +205,7 @@ export function createGenericDemo(slug: string): Component {
     })
   }
   const spec = FALLBACK_SPECS[slug] || {}
-  const wrapLoader = spec.wrap ? componentModules[compPath(spec.wrap)] : undefined
+  const wrapLoader = spec.wrap ? componentLoader(spec.wrap) : undefined
 
   return defineAsyncComponent({
     loader: async () => {
