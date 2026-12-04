@@ -34,11 +34,11 @@ const labelStyle = { 'font-size': '13px', 'line-height': '20px', color: 'var(--w
 const hintStyle = { 'font-size': '12px', 'line-height': '18px', color: 'var(--wot-text-secondary)' }
 
 // 真机检查卡（仅 device-test 的 checkMap 非空时渲染）
-const checkCardStyle = { 'background-color': 'var(--wot-filled-oppo)', 'border-radius': '10px', 'border-width': '1px', 'border-style': 'solid', 'border-color': 'var(--wot-border-main)', padding: '8px 10px', 'margin-top': '4px' }
+const checkCardStyle = { 'background-color': 'var(--wot-filled-oppo)', 'border-radius': 'var(--wot-radius-extra-large)', 'border-width': '1px', 'border-style': 'solid', 'border-color': 'var(--wot-border-main)', padding: 'var(--wot-padding-loose)', 'margin-top': '4px' }
 const checkTitleStyle = { 'font-size': '12px', 'font-weight': '600', color: 'var(--wot-text-main)', 'margin-bottom': '4px' }
 const checkRowStyle = { display: 'flex', 'flex-direction': 'row', 'align-items': 'flex-start' }
 const checkBoxStyle = { width: '16px', height: '16px', 'border-radius': '4px', 'border-width': '1px', 'border-style': 'solid', 'border-color': 'var(--wot-border-light)', 'margin-top': '2px', 'margin-right': '8px', 'flex-shrink': '0', 'align-items': 'center', 'justify-content': 'center' }
-const checkBoxOnStyle = { 'background-color': 'var(--wot-primary-6)', 'border-color': 'var(--wot-primary-6)' }
+const checkBoxOnStyle = { 'background-color': 'var(--wot-primary-solid)', 'border-color': 'var(--wot-primary-solid)' }
 const checkTickStyle = { 'font-size': '10px', color: 'var(--wot-text-white)' }
 const checkExpectStyle = { 'font-size': '11px', 'line-height': '16px', color: 'var(--wot-text-auxiliary)', 'flex-grow': '1' }
 

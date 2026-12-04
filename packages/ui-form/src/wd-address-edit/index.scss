@@ -9,8 +9,6 @@ $address-edit-delete-min-width: var(--wot-address-edit-delete-min-width, 80px) !
 @include b(address-edit) {
   display: flex;
   flex-direction: column;
-  // 令牌引用必须是本库真实语义键：--wot-bg-color / --wot-border-color /
-  // --wot-n-* 均不存在，var() 链整体解析失败会让整条声明按 invalid 丢弃
   background: var(--wot-filled-oppo, $filled-oppo);
 
   @include e(fields) {
@@ -27,12 +25,15 @@ $address-edit-delete-min-width: var(--wot-address-edit-delete-min-width, 80px) !
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 16px;
+    padding-top: $padding-loose;
+    padding-right: $padding-extra-loose;
+    padding-bottom: $padding-loose;
+    padding-left: $padding-extra-loose;
     border-bottom: 1px solid var(--wot-border-light, $border-light);
   }
 
   @include e(default-label) {
-    font-size: 14px;
+    font-size: $typography-body-size-main;
     color: var(--wot-text-main, $text-main);
   }
 

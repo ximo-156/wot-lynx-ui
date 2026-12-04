@@ -71,7 +71,7 @@
 
       .wd-year__month-container {
         border-radius: $calendar-view-border-radius-active;
-        background: $calendar-view-color-active;
+        background: $calendar-view-bg-active;
       }
     }
 
@@ -103,7 +103,7 @@
       .wd-year__month-container {
         position: relative;
         z-index: 2;
-        background: $calendar-view-color-active;
+        background: $calendar-view-bg-active;
         border-radius: $calendar-view-border-radius-active;
       }
 
@@ -136,7 +136,7 @@
       .wd-year__month-container {
         position: relative;
         z-index: 2;
-        background: $calendar-view-color-active;
+        background: $calendar-view-bg-active;
         border-radius: $calendar-view-border-radius-active;
       }
 
@@ -159,7 +159,7 @@
       }
 
       .wd-year__month-container {
-        background: $calendar-view-color-active;
+        background: $calendar-view-bg-active;
         border-radius: $calendar-view-border-radius-active;
       }
     }

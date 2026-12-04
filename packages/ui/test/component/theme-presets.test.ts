@@ -63,6 +63,18 @@ describe('预设主题按需分发', () => {
     ])
   })
 
+  it.each(['brand-a', 'high-contrast'])('%s 在自身主题节点声明实心底别名，保留自定义品牌入口', preset => {
+    const css = compileThemeEntry(`presets/${preset}.scss`).replace(/\s+/g, '')
+    expect(css).toContain('--wot-primary-solid:var(--wot-primary-6)')
+    expect(css).toContain('--wot-primary-solid-clicked:')
+    if (preset === 'high-contrast') {
+      for (const role of ['success', 'warning', 'danger']) {
+        expect(css).toContain(`--wot-${role}-solid:var(--wot-${role}-main)`)
+        expect(css).toContain(`--wot-${role}-solid-clicked:`)
+      }
+    }
+  })
+
   it('ConfigProvider 的 theme 类名与预设选择器同源', async () => {
     // theme="brand-a" 应产出 wot-theme-brand-a —— 与 presets/brand-a.css 的选择器一致。
     // 若任一侧改名，这个断言会同时暴露两边对不上。

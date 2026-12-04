@@ -16,7 +16,7 @@ import { defineStyleKeys, resolveStyle } from '@wot-lynx/core/common/style'
 import { WdTextSlot } from '@wot-lynx/core/common/textSlot'
 import { useAlive } from '@wot-lynx/core/composables/useAlive'
 import { useGlobalConfig } from '@wot-lynx/core/composables/useGlobalConfig'
-import { GREEN, ORANGE, RED, PRIMARY_COLOR, SECONDARY_COLOR, THEME_TEXT_COLOR } from '@wot-lynx/core/common/theme'
+import { resolveSemanticColor, THEME_TEXT_COLOR } from '@wot-lynx/core/common/theme'
 
 const props = defineProps(notifyProps)
 const emit = defineEmits(['click', 'closed', 'opened', 'update:visible', 'tap'])
@@ -92,12 +92,19 @@ const textColor = computed(() => {
   const dark = globalConfig.value.theme === 'dark'
   if (state.value.variant === 'floating') return variables.notifyFloatingColor || variables.textMain || THEME_TEXT_COLOR[dark ? 'dark' : 'light']
   const colors: Record<string, string> = {
-    primary: variables.notifyPrimaryColor || variables.primary6 || (dark ? SECONDARY_COLOR : PRIMARY_COLOR),
-    success: variables.notifySuccessColor || variables.successMain || GREEN[dark ? 5 : 6],
-    warning: variables.notifyWarningColor || variables.warningMain || ORANGE[dark ? 5 : 6],
-    danger: variables.notifyDangerColor || variables.dangerMain || RED[dark ? 5 : 6]
+    primary: variables.notifyPrimaryColor || resolveSemanticColor('primary', globalConfig.value.theme, variables),
+    success: variables.notifySuccessColor || resolveSemanticColor('success', globalConfig.value.theme, variables),
+    warning: variables.notifyWarningColor || resolveSemanticColor('warning', globalConfig.value.theme, variables),
+    danger: variables.notifyDangerColor || resolveSemanticColor('danger', globalConfig.value.theme, variables)
   }
   return colors[state.value.type || 'primary'] || variables.notifyTextColor || '#ffffff'
+})
+const prefixColor = computed(() => {
+  if (state.value.variant !== 'floating' || rootStyle.value.color) return textColor.value
+  const type = state.value.type || 'primary'
+  const variables = globalConfig.value.themeVars
+  const key = `notify${type.charAt(0).toUpperCase()}${type.slice(1)}Color`
+  return (variables as Record<string, string>)[key] || resolveSemanticColor(type, globalConfig.value.theme, variables)
 })
 const iconName = computed(() => {
   const icons: Record<NotifyType, string> = {
@@ -200,13 +207,13 @@ defineExpose({ showNotify, closeNotify })
       :style="rootStyle"
       @tap="onClick"
     >
-      <slot name="prefix"><WdIcon v-if="iconName" :name="iconName" custom-class="wd-notify__prefix" /></slot>
+      <slot name="prefix"><WdIcon v-if="iconName" :name="iconName" custom-class="wd-notify__prefix" :color="prefixColor" /></slot>
       <view class="wd-notify__content">
         <WdTextSlot text-class="wd-notify__text" :text-style="{ color: textColor }" :text-maxline="1">
           <slot><text class="wd-notify__text" :style="{ color: textColor }" text-maxline="1">{{ state.message }}</text></slot>
         </WdTextSlot>
       </view>
-      <slot name="close" v-if="state.closable"><WdIcon name="close" custom-class="wd-notify__close" @tap="closeNotify" /></slot>
+      <slot name="close" v-if="state.closable"><WdIcon name="close" custom-class="wd-notify__close" :color="textColor" @tap="closeNotify" /></slot>
     </view>
   </WdPopup>
 </template>

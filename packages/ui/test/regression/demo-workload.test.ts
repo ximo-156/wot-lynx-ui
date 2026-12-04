@@ -37,7 +37,7 @@ afterEach(() => { cleanup(); restoreNativeStubs(); setViewportOverride(originalV
 describe('bounded demo workload', () => {
   it.each([
     ['main', DemoApp, 16, 'main-demo-page'],
-    ['device-test', DeviceApp, 12, 'device-test-page']
+    ['device-test', DeviceApp, 16, 'device-test-page']
   ] as const)('%s reports the actual native viewport and reserves both safe edges', async (_name, component, gap, pageId) => {
     setSystemInfo({ platform: 'Android', pixelRatio: 3.75, screenWidth: 384, screenHeight: 853,
       windowWidth: 384, windowHeight: 853, windowTop: 0, statusBarHeight: 0,

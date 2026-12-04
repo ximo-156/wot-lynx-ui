@@ -14,4 +14,19 @@ describe('document preview component discovery', () => {
     expect(componentLoader('not-a-component')).toBeUndefined()
     expect(componentLoader('calendar-panel')).toBeUndefined()
   })
+
+  it('uses supported NoticeBar variants in the curated demo', () => {
+    const demo = readFileSync(new URL('../../../../docs/.vitepress/theme/demos/notice-bar.vue', import.meta.url), 'utf8')
+    const types = Array.from(demo.matchAll(/<wd-notice-bar\b[^>]*\btype="([^"]+)"/g), (match) => match[1])
+    expect(types.sort()).toEqual(['danger', 'info', 'warning'])
+  })
+
+  it('demonstrates separate themeVars override keys for accent and white-text fill', () => {
+    const demo = readFileSync(new URL('../../../../docs/.vitepress/theme/demos/config-provider.vue', import.meta.url), 'utf8')
+    const themeVars = demo.match(/:theme-vars="([^"]+)"/)?.[1] ?? ''
+    expect(themeVars).toMatch(/\bprimary6\s*:/)
+    expect(themeVars).toMatch(/\bprimarySolid\s*:/)
+    expect(themeVars).toMatch(/\bprimarySolidClicked\s*:/)
+    expect(themeVars).not.toContain('var(--wot-')
+  })
 })

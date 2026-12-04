@@ -5,7 +5,7 @@ $switch-color-action-bg: var(--wot-switch-color-action-bg, $base-white) !default
 // 操作块图标颜色
 $switch-color-action-icon: var(--wot-switch-color-action-icon, $primary-6) !default;
 // 激活态背景色
-$switch-color-active-bg: var(--wot-switch-color-active-bg, $primary-6) !default;
+$switch-color-active-bg: var(--wot-switch-color-active-bg, $primary-solid) !default;
 // 内部文案激活态颜色
 $switch-color-inner-active-text: var(--wot-switch-color-inner-active-text, $text-white) !default;
 // 内部文案非激活态颜色

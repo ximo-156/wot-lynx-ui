@@ -104,3 +104,22 @@ describe('theme.ts 色板镜像与 theme/base/color.scss 一致', () => {
     )
   })
 })
+
+describe('语义色 JS 与亮暗主题同源', () => {
+  for (const mode of ['light', 'dark']) {
+    const tokens = readColorTokens()
+    const source = readFileSync(path.resolve(COLOR_SCSS, '../../', `${mode}.scss`), 'utf8')
+    for (const match of source.matchAll(/--wot-([a-z0-9-]+)\s*:\s*([^;]+);/gi)) {
+      tokens.set(match[1], match[2].trim())
+    }
+    for (const role of ['primary', 'success', 'warning', 'danger'] as const) {
+      const name = role === 'primary' ? 'primary-6' : `${role}-main`
+      it(`${mode}/${role} 不把原始色板误当语义色`, () => {
+        expect(normalizeHex(theme.resolveSemanticColor(role, mode))).toBe(normalizeHex(resolveToken(name, tokens)))
+        const key = role === 'primary' ? 'primary6' : `${role}Main`
+        expect(theme.resolveSemanticColor(role, mode, { [key]: '#123456' })).toBe('#123456')
+        expect(normalizeHex(theme.resolveSemanticColor(role, mode, {}))).toBe(normalizeHex(resolveToken(name, tokens)))
+      })
+    }
+  }
+})

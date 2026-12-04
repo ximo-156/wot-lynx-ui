@@ -17,12 +17,13 @@ import WdNoticeBar from '@wot-lynx/ui-display/wd-notice-bar'
     <view class="wd-h5-demo__section">
       <text class="wd-h5-demo__section-title">类型 / 可关闭 / 多行</text>
       <view class="wd-h5-demo__panel">
-        <wd-notice-bar text="成功类型通知" type="success" prefix="success" />
+        <wd-notice-bar text="信息类型通知" type="info" prefix="info-circle" />
         <wd-notice-bar text="警告类型通知" type="warning" prefix="warning" />
-        <wd-notice-bar text="错误类型通知" type="error" prefix="delete" />
+        <wd-notice-bar text="危险类型通知" type="danger" prefix="close-circle" />
         <wd-notice-bar text="这条通知可以被手动关闭" prefix="notification" closable />
         <wd-notice-bar
-          text="这是一段较长的通知文本，开启 wrap 之后会自动换行展示，不会出现横向滚动，适合内容较多的场景。"
+          text="这是一段较长的通知文本，关闭滚动并开启换行后，可以完整展示多行内容。"
+          :scrollable="false"
           wrapable
         />
       </view>

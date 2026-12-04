@@ -24,10 +24,10 @@ import WdTag from '@wot-lynx/ui-display/wd-tag'
     <view class="wd-h5-demo__section">
       <text class="wd-h5-demo__section-title">嵌套 ConfigProvider 覆盖</text>
       <view class="wd-h5-demo__panel">
-        <wd-config-provider :button="{ type: 'success', size: 'small' }" :tag="{ type: 'primary' }">
+        <wd-config-provider :button="{ type: 'success', size: 'small' }" :tag="{ variant: 'plain' }">
           <view class="wd-h5-demo__row">
-            <wd-button>success/small</wd-button>
-            <wd-tag>primary</wd-tag>
+            <wd-button>success / small</wd-button>
+            <wd-tag type="primary">primary / plain</wd-tag>
           </view>
         </wd-config-provider>
       </view>
@@ -36,7 +36,7 @@ import WdTag from '@wot-lynx/ui-display/wd-tag'
     <view class="wd-h5-demo__section">
       <text class="wd-h5-demo__section-title">themeVars 自定义令牌</text>
       <view class="wd-h5-demo__panel">
-        <wd-config-provider :theme-vars="{ 'var(--wot-primary-6)': '#00A06D' }">
+        <wd-config-provider :theme-vars="{ primary6: '#0B6F51', primarySolid: '#0B6F51', primarySolidClicked: '#0A5741' }">
           <view class="wd-h5-demo__row">
             <wd-button type="primary">绿色主色</wd-button>
           </view>

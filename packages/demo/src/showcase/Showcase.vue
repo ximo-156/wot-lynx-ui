@@ -758,7 +758,7 @@ function resetTransientDemos() {
             <wd-button size="small" @tap="portalBarVisible = !portalBarVisible">{{ portalBarVisible ? '隐藏' : '显示' }}底部固定条</wd-button>
           </view>
           <wd-root-portal v-if="portalBarVisible">
-            <view :style="{ position: 'fixed', left: '0', right: '0', bottom: '0', padding: '12px', 'background-color': 'var(--wot-primary-6)' }">
+            <view :style="{ position: 'fixed', left: '0', right: '0', bottom: '0', padding: '12px', 'background-color': 'var(--wot-primary-solid)' }">
               <text :style="{ color: 'var(--wot-text-white)', 'font-size': '13px' }">经 RootPortal 挂载的底部固定条</text>
             </view>
           </wd-root-portal>
@@ -2128,7 +2128,7 @@ function resetTransientDemos() {
             v-for="navType in swiperNavTypes"
             :key="navType"
             class="demo-swiper-nav-preview"
-            :style="{ position: 'relative', width: '100%', height: '88px', 'margin-top': '8px', 'z-index': 0, 'background-color': 'var(--wot-primary-6)', 'border-radius': '8px', display: 'flex', 'flex-direction': 'column', 'align-items': 'center', 'justify-content': 'center' }"
+            :style="{ position: 'relative', width: '100%', height: '88px', 'margin-top': '8px', 'z-index': 0, 'background-color': 'var(--wot-primary-solid)', 'border-radius': '8px', display: 'flex', 'flex-direction': 'column', 'align-items': 'center', 'justify-content': 'center' }"
           >
             <text :style="{ color: 'var(--wot-text-white)', 'font-size': '14px' }">{{ navType }} · 第 {{ swiperNavIndex + 1 }} 项</text>
             <wd-swiper-nav :type="navType" :current="swiperNavIndex" :total="swiperNavTotal" show-controls @change="onSwiperNavChange" />
@@ -2195,11 +2195,11 @@ function resetTransientDemos() {
       <view class="demo-section">
         <text class="demo-section__title">{{ title }}</text>
         <view class="demo-panel">
-          <text class="demo-panel__label">themeVars 覆盖（嵌套 provider 需显式透传 theme，否则回退默认 light）</text>
-          <wd-config-provider theme="light" :theme-vars="{ primary6: '#FF8800' }">
+          <text class="demo-panel__label">themeVars 覆盖（未显式设置时继承外层主题）</text>
+          <wd-config-provider :theme-vars="{ primarySolid: '#A94605', primarySolidClicked: '#813604' }">
             <view class="demo-row">
-              <wd-button type="primary" size="small">themeVars 覆盖主色</wd-button>
-              <text class="demo-tag">var(--wot-primary-6) 被覆盖为 #FF8800</text>
+              <wd-button type="primary" size="small">themeVars 覆盖底色</wd-button>
+              <text class="demo-tag">primarySolid → #A94605</text>
             </view>
           </wd-config-provider>
           <text class="demo-panel__label">暗色主题（theme="dark"）</text>
@@ -2458,45 +2458,47 @@ function resetTransientDemos() {
 }
 
 .page__header {
-  padding: 16px 4px 24px;
+  padding: var(--wot-padding-extra-loose) var(--wot-padding-super-tight) var(--wot-padding-ultra-loose);
 }
 
 .page__title {
-  font-size: 28px;
-  font-weight: 600;
+  font-size: var(--wot-n-28);
+  font-weight: var(--wot-font-weight-medium);
   color: var(--wot-text-main);
 }
 
 .page__subtitle {
-  font-size: 13px;
+  font-size: var(--wot-typography-label-size-main);
   color: var(--wot-text-auxiliary);
-  margin-top: 4px;
+  margin-top: var(--wot-spacing-super-tight);
 }
 
 .demo-section {
-  margin-bottom: 20px;
+  margin-bottom: var(--wot-spacing-extra-loose);
 }
 
 .demo-section__title {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--wot-typography-body-size-large);
+  font-weight: var(--wot-font-weight-medium);
+  line-height: var(--wot-typography-body-line-height-size-large);
   color: var(--wot-text-main);
-  margin-bottom: 8px;
+  margin-bottom: var(--wot-spacing-tight);
 }
 
 .demo-panel {
   background: var(--wot-filled-oppo);
-  border-radius: 16px;
-  border-width: 1px;
+  border-radius: var(--wot-radius-extra-large);
+  border-width: var(--wot-stroke-main);
   border-style: solid;
   border-color: var(--wot-border-main);
-  padding: 12px;
+  padding: var(--wot-padding-loose);
 }
 
 .demo-panel__label {
-  font-size: 12px;
+  font-size: var(--wot-typography-label-size-main);
+  line-height: var(--wot-typography-label-line-height-size-main);
   color: var(--wot-text-auxiliary);
-  margin: 8px 0;
+  margin: var(--wot-spacing-tight) 0;
 }
 
 .demo-row {
@@ -2504,8 +2506,8 @@ function resetTransientDemos() {
   flex-direction: row;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: var(--wot-spacing-tight);
+  margin-bottom: var(--wot-spacing-tight);
 }
 
 .demo-row--block {
@@ -2513,11 +2515,11 @@ function resetTransientDemos() {
 }
 
 .demo-tag {
-  font-size: 12px;
+  font-size: var(--wot-typography-label-size-main);
   color: var(--wot-primary-6);
   background: var(--wot-primary-1);
-  border-radius: 6px;
-  padding: 4px 8px;
+  border-radius: var(--wot-radius-main);
+  padding: var(--wot-padding-super-tight) var(--wot-padding-tight);
 }
 
 .demo-sticky-label {
@@ -2526,28 +2528,28 @@ function resetTransientDemos() {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 40px;
+  height: var(--wot-n-40);
   flex-shrink: 0;
-  padding: 10px;
-  border-radius: 8px;
-  background-color: var(--wot-primary-6);
+  padding: var(--wot-padding-main);
+  border-radius: var(--wot-radius-large);
+  background-color: var(--wot-primary-solid);
 }
 
 .demo-sticky-label--warning {
-  background-color: var(--wot-warning-main);
+  background-color: var(--wot-warning-solid);
 }
 
 .demo-sticky-label__text {
   color: var(--wot-text-white);
-  font-size: 13px;
-  line-height: 20px;
+  font-size: var(--wot-typography-body-size-main);
+  line-height: var(--wot-typography-body-line-height-size-main);
   text-align: center;
 }
 
 .demo-transition-box {
-  background: var(--wot-primary-6);
-  border-radius: 12px;
-  padding: 16px;
+  background: var(--wot-primary-solid);
+  border-radius: var(--wot-radius-extra-large);
+  padding: var(--wot-padding-extra-loose);
 }
 
 .demo-transition-box__text {

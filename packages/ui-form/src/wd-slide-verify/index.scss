@@ -10,7 +10,7 @@ $slide-verify-bg: var(--wot-slide-verify-bg, $filled-bottom) !default;
 // 圆角
 $slide-verify-radius: var(--wot-slide-verify-radius, $radius-large) !default;
 // 成功态track背景色
-$slide-verify-track-bg: var(--wot-slide-verify-track-bg, $success-main) !default;
+$slide-verify-track-bg: var(--wot-slide-verify-track-bg, $success-solid) !default;
 // 禁用态透明度
 $slide-verify-disabled-opacity: var(--wot-slide-verify-disabled-opacity, $opacity-disabled) !default;
 // 提示文字颜色

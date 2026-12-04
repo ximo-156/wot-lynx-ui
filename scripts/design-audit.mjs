@@ -25,15 +25,16 @@
  *   这是刻意的取舍：基线管的是「不要变多」，不是「精确计数」。
  */
 
-import { readFileSync, readdirSync, statSync, existsSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import process from 'node:process'
 
+// 从仓库根运行，测试用临时工作目录复现拆包后的清单和主题。
 const ROOT = process.cwd()
-const SRC = 'packages/ui/src'
-const THEME = 'packages/ui/src/styles/theme'
-const SCAN = [`${SRC}/components`, `${SRC}/primitives`]
 const BASELINE_FILE = 'docs/design/audit-baseline.json'
+const MANIFEST_FILE = 'docs/architecture/packages.json'
+const repoPath = (file) => relative(ROOT, file).replace(/\\/g, '/')
+const THEME_MODES = ['light', 'dark']
 
 // ---------------------------------------------------------------------------
 // 规则元数据
@@ -49,48 +50,42 @@ const RULES = {
   D002: { severity: 'warn', title: '硬编码颜色', why: '不随主题/暗色/品牌覆盖变化' },
   D003: { severity: 'warn', title: '硬编码尺寸', why: '绕开 n-* 刻度，无法整体缩放' },
   D004: { severity: 'warn', title: '字号不在字阶上', why: '字阶外的字号会破坏垂直韵律' },
-  D005: { severity: 'warn', title: '字重不在字重表上', why: '500 不在令牌表内，换字体后回退到最近字重' },
+  D005: { severity: 'warn', title: '字重不在项目刻度上', why: '使用项目声明的 100 / 200 / 300 / 400 / 500 / 600 / 700 档位' },
   D006: { severity: 'warn', title: '硬编码圆角', why: '圆角应走 radius-* 阶梯' },
   D007: { severity: 'warn', title: '阴影未走令牌', why: '同一套三层阴影在三处逐字复制，改不动' },
   D008: { severity: 'warn', title: '动效未走令牌', why: '时长/缓动各写各的，节奏不统一' },
   D009: { severity: 'warn', title: 'transition: all', why: '会连带动画无关属性，掉帧来源' },
   D010: { severity: 'warn', title: '禁用态透明度不一致', why: '有的 0.4 有的 0.5，同一屏里禁用观感不同' },
-  D011: { severity: 'error', title: '触控目标小于 44px', why: '低于 iOS HIG 44pt / Material 48dp 下限，误触率高' },
-  D012: { severity: 'error', title: '文字对比度不达 AA', why: '正文需 4.5:1，大字号需 3:1（WCAG 2.1）' }
+  D011: { severity: 'warn', title: '默认触控目标小于 44px', why: '需检查实际命中区；不把显式紧凑尺寸变体当成缺陷' },
+  D012: { severity: 'error', title: '文字或图标对比度不达 AA', why: '普通文字与实心底白字需 4.5:1、有意义的图标需 3:1（WCAG）' }
 }
 
 // 字阶（由 theme/base/typography.scss 反推，含 2 个历史遗留档位）
 const FONT_SCALE = new Set([9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 24, 26, 28, 32, 34])
-// 字重表（theme/base/font.scss 只有 100/200/300/400/600/700）
-const WEIGHT_SCALE = new Set([100, 200, 300, 400, 600, 700])
+// 字重表（theme/base/font.scss）
+const WEIGHT_SCALE = new Set([100, 200, 300, 400, 500, 600, 700])
 // 圆角阶梯（px）
 const RADIUS_SCALE = new Set([0, 2, 4, 8, 12, 16, 20])
 
-/** 触控目标：只登记「默认可点」的控件，避免把 badge/loading 误判 */
+/** 常用默认尺寸；mini/small/large 是显式变体，不纳入触控目标检查。 */
 const TOUCH_TARGETS = [
-  { file: 'primitives/wd-button/index.scss', token: '--wot-button-height-mini', expect: 28 },
-  { file: 'primitives/wd-button/index.scss', token: '--wot-button-height-small', expect: 32 },
-  { file: 'primitives/wd-button/index.scss', token: '--wot-button-height-medium', expect: 40 },
-  { file: 'primitives/wd-button/index.scss', token: '--wot-button-height-large', expect: 44 },
-  { file: 'components/wd-search/index.scss', token: '--wot-search-input-height', expect: 36 },
-  { file: 'components/wd-input-number/index.scss', token: '--wot-input-number-input-height', expect: 28 },
-  { file: 'components/wd-navbar-capsule/index.scss', token: '--wot-navbar-capsule-height', expect: 32 },
-  { file: 'components/wd-navbar/index.scss', token: '--wot-navbar-height', expect: 44 },
-  { file: 'components/wd-tabbar/index.scss', token: '--wot-tabbar-height', expect: 50 }
+  ['wd-button', '--wot-button-height-medium'],
+  ['wd-search', '--wot-search-input-height'],
+  ['wd-input-number', '--wot-input-number-input-height'],
+  ['wd-navbar-capsule', '--wot-navbar-capsule-height'],
+  ['wd-navbar', '--wot-navbar-height'],
+  ['wd-tabbar', '--wot-tabbar-height']
 ]
 
-/** 对比度检查对：按令牌名取色，令牌改了检查自动跟随 */
+/** 只校验默认表面、承担信息的图标和实心状态；不检查装饰/禁用态。 */
 const CONTRAST_PAIRS = [
-  { name: 'text-main / 白', fg: 'text-main', bg: 'base-white', need: 4.5 },
-  { name: 'text-secondary / 白', fg: 'text-secondary', bg: 'base-white', need: 4.5 },
-  { name: 'text-secondary / 页面底', fg: 'text-secondary', bg: 'filled-bottom', need: 4.5 },
-  { name: 'text-auxiliary / 白', fg: 'text-auxiliary', bg: 'base-white', need: 4.5 },
-  { name: 'text-placeholder / 白', fg: 'text-placeholder', bg: 'base-white', need: 4.5 },
-  { name: '白字 / primary-6', fg: 'base-white', bg: 'primary-6', need: 4.5 },
-  { name: '白字 / primary-7', fg: 'base-white', bg: 'primary-7', need: 4.5 },
-  { name: '白字 / danger-main', fg: 'base-white', bg: 'danger-main', need: 4.5 },
-  { name: '白字 / success-main', fg: 'base-white', bg: 'success-main', need: 4.5 },
-  { name: '白字 / warning-main', fg: 'base-white', bg: 'warning-main', need: 4.5 }
+  ...['filled-oppo', 'filled-bottom'].flatMap((bg) => [
+    ...['main', 'secondary', 'auxiliary', 'placeholder'].map((role) => ({ fg: `text-${role}`, bg, need: 4.5 })),
+    ...['main', 'secondary', 'auxiliary'].map((role) => ({ fg: `icon-${role}`, bg, need: 3 }))
+  ]),
+  ...['primary', 'success', 'warning', 'danger'].flatMap((role) =>
+    ['solid', 'solid-clicked'].map((state) => ({ fg: 'text-white', bg: `${role}-${state}`, need: 4.5 }))
+  )
 ]
 
 // ---------------------------------------------------------------------------
@@ -99,22 +94,103 @@ const CONTRAST_PAIRS = [
 
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out
-  for (const entry of readdirSync(dir)) {
-    const p = join(dir, entry)
-    if (statSync(p).isDirectory()) walk(p, out)
-    else if (p.endsWith('.scss')) out.push(p)
+  for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
+    const p = join(dir, entry.name)
+    if (entry.isDirectory()) walk(p, out)
+    else if (entry.isFile() && p.endsWith('.scss')) out.push(p)
   }
   return out
 }
 
-/** 去掉注释但保留行号 */
-function stripComments(line) {
-  return line.replace(/\/\/.*$/, '').replace(/\/\*.*?\*\//g, '')
+function fail(message) {
+  console.error(`设计规范审计失败：${message}`)
+  process.exit(1)
+}
+
+/** 遮掉 SCSS 注释，保留字符串和源码位置。 */
+function readScss(file) {
+  return readFileSync(file, 'utf8').replace(
+    /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\/\*[\s\S]*?\*\/|(?<!:)\/\/[^\r\n]*/g,
+    (part) => part.startsWith('/') ? part.replace(/[^\r\n]/g, ' ') : part
+  )
+}
+
+const lineAt = (source, offset) => source.slice(0, offset).split('\n').length
+const declaredNames = (source) => Array.from(source.matchAll(/(?:^|[;{}])\s*(--wot-[\w-]+)\s*:/gm), (m) => m[1])
+
+/** 在 Sass 插值和嵌套函数中也只取同一层的闭合符和分隔符。 */
+function balanced(source, start, open, close) {
+  let depth = 1
+  let comma = -1
+  let quote = ''
+  for (let i = start + 1; i < source.length; i++) {
+    const ch = source[i]
+    if (ch === '\\') { i++; continue }
+    if (quote) {
+      if (ch === quote) quote = ''
+    } else if (ch === '"' || ch === "'") quote = ch
+    else if (ch === open) depth++
+    else if (ch === close && --depth === 0) return { end: i, comma }
+    else if (ch === ',' && depth === 1 && comma < 0) comma = i
+  }
+  return null
+}
+
+/** 逐个读最外层 var()；嵌套 fallback 仅在被选中时才检查。 */
+function* varCalls(source) {
+  const re = /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|(?<![\w-])var\(/g
+  for (let m; (m = re.exec(source)); ) {
+    if (m[0] !== 'var(') continue
+    const start = re.lastIndex
+    const range = balanced(source, start - 1, '(', ')')
+    if (!range) continue
+    const { end, comma } = range
+    re.lastIndex = end + 1
+    yield {
+      start: m.index, end: end + 1,
+      name: source.slice(start, comma < 0 ? end : comma).trim(),
+      fallback: comma < 0 ? '' : source.slice(comma + 1, end).trim()
+    }
+  }
+}
+
+function missingTokens(source, known) {
+  return [...varCalls(source)].filter(({ name, fallback }) => name.startsWith('--wot-')
+    ? !known.has(name) && (!fallback || missingTokens(fallback, known).length > 0)
+    : false)
+}
+
+/** Mixin 声明不属于全局令牌；只给实际 @include 它的文件提供本地令牌。 */
+function readMixinTokens(files) {
+  const mixins = new Map()
+  for (const file of files) {
+    const source = readScss(file)
+    for (const match of source.matchAll(/@mixin\s+([\w-]+)[^{]*\{/g)) {
+      const start = match.index + match[0].length - 1
+      const range = balanced(source, start, '{', '}')
+      if (range) mixins.set(match[1], source.slice(start + 1, range.end))
+    }
+  }
+  return (source) => {
+    const names = new Set()
+    const visited = new Set()
+    function visit(body) {
+      for (const [, name] of body.matchAll(/@include\s+(?:[\w-]+\.)?([\w-]+)\b/g)) {
+        if (visited.has(name) || !mixins.has(name)) continue
+        visited.add(name)
+        const mixin = mixins.get(name)
+        for (const token of declaredNames(mixin)) names.add(token)
+        visit(mixin)
+      }
+    }
+    visit(source)
+    return names
+  }
 }
 
 function luminance(hex) {
   const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-  const [r, g, b] = ch.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  const [r, g, b] = ch.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
@@ -123,62 +199,79 @@ function contrast(a, b) {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
 }
 
-/**
- * 从主题 SCSS 解析 `--wot-x` 的最终色值。
- *
- * 对比度检查必须跟着令牌走：把色值写死在脚本里，改令牌时检查不会跟着变，
- * 就会得出「已修好但仍报错」或「没修好却通过」两种都更糟的结论。
- * 合并顺序 = 原始刻度 → 语义层（light 覆盖），与运行时层叠一致。
- */
-function buildColorResolver() {
-  const order = ['base/color.scss', 'base/index.scss', 'light.scss']
-  const map = new Map()
-  for (const rel of order) {
-    const p = join(THEME, rel)
-    if (!existsSync(p)) continue
-    for (const m of readFileSync(p, 'utf8').matchAll(/(--wot-[a-z0-9_-]+)\s*:\s*([^;]+);/g)) {
-      map.set(m[1], m[2].trim())
+function tokenDeclarations(source) {
+  return new Map(Array.from(source.matchAll(/(?:^|[;{}])\s*(--wot-[\w-]+)\s*:\s*([^;{}]+)(?=[;}])/gm),
+    (m) => [m[1], { value: m[2].trim(), line: lineAt(source, m.index + m[0].indexOf(m[1])) }]))
+}
+
+/** 亮、暗各自叠在基础色阶上；不从另一模式或可选预设借色。 */
+function buildColorResolver(tokens) {
+  function resolveValue(value, seen) {
+    const [ref] = varCalls(value)
+    if (ref?.start === 0 && ref.end === value.length) {
+      return resolve(ref.name, seen) || (ref.fallback ? resolveValue(ref.fallback, seen) : '')
     }
-  }
-  return function resolve(name, depth = 0) {
-    const raw = map.get(`--wot-${name}`)
-    if (!raw || depth > 12) return ''
-    const ref = /^var\(\s*(--wot-[a-z0-9_-]+)\s*\)$/.exec(raw)
-    if (ref) return resolve(ref[1].slice(6), depth + 1)
-    const hex = /^#([0-9a-fA-F]{3,8})$/.exec(raw)
+    const hex = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.exec(value)
     if (!hex) return ''
-    const v = hex[1]
-    // 统一成 6 位：8 位时丢弃 alpha（对比度只算不透明部分）
-    const six = v.length === 8 ? v.slice(0, 6) : v.length === 4 ? v.slice(0, 3) : v
-    return `#${six.length === 3 ? six.split('').map((c) => c + c).join('') : six}`.toUpperCase()
+    let digits = hex[1].toUpperCase()
+    if (digits.length <= 4) digits = digits.replace(/./g, '$&$&')
+    // 不把透明色情况当作不透明色，避免按更高的假对比度过审。
+    if (digits.length === 8 && !digits.endsWith('FF')) return ''
+    return `#${digits.slice(0, 6)}`
   }
+  function resolve(name, seen = new Set()) {
+    const token = tokens.get(name)
+    if (!token || seen.has(name)) return ''
+    return resolveValue(token.value, new Set([...seen, name]))
+  }
+  return resolve
 }
 
 // ---------------------------------------------------------------------------
 // 收集
 // ---------------------------------------------------------------------------
 
-const themeFiles = walk(THEME)
-const globalTokens = new Set()
-for (const f of themeFiles) {
-  for (const m of readFileSync(f, 'utf8').matchAll(/(--wot-[a-z0-9_-]+)\s*:/g)) globalTokens.add(m[1])
-}
+if (!existsSync(join(ROOT, MANIFEST_FILE))) fail(`未找到 ${MANIFEST_FILE}；请在仓库根运行`)
+const { packages } = JSON.parse(readFileSync(join(ROOT, MANIFEST_FILE), 'utf8'))
+const core = packages.find(({ name }) => name === '@wot-lynx/core')
+if (!core) fail(`${MANIFEST_FILE} 缺少 @wot-lynx/core`)
+const coreStyles = join(ROOT, core.dir, core.src, 'styles')
+const themeRoot = join(coreStyles, 'theme')
+const roots = packages.filter((pkg) => pkg.componentRoot).map((pkg) => {
+  const dir = join(ROOT, pkg.dir, pkg.componentRoot)
+  const files = walk(dir)
+  if (!files.length) fail(`${repoPath(dir)} 未扫描到组件 SCSS`)
+  return { dir, layer: pkg.layer, files }
+})
+if (!roots.length) fail(`${MANIFEST_FILE} 未声明组件 SCSS 根`)
+const files = roots.flatMap(({ files }) => files)
+const componentPaths = new Map(roots.flatMap(({ dir, layer, files }) => files.map((file) => [
+  repoPath(file), { layer, local: relative(dir, file).replace(/\\/g, '/') }
+])))
 
-const files = SCAN.flatMap((d) => walk(d))
+const baseTokens = new Map(walk(join(themeRoot, 'base')).flatMap((file) => [...tokenDeclarations(readScss(file))]))
+if (!baseTokens.size) fail(`${repoPath(themeRoot)}/base 未扫描到主题令牌`)
+const modes = THEME_MODES.map((mode) => {
+  const file = join(themeRoot, `${mode}.scss`)
+  const tokens = existsSync(file) ? tokenDeclarations(readScss(file)) : new Map()
+  if (!tokens.size) fail(`${repoPath(file)} 未扫描到主题令牌`)
+  return { mode, file, tokens }
+})
+const globalTokens = new Set([...baseTokens.keys(), ...modes.flatMap(({ tokens }) => [...tokens.keys()])])
+const mixinTokens = readMixinTokens(walk(join(coreStyles, 'mixin')))
 const findings = []
 
 function add(rule, file, line, message, detail) {
-  findings.push({ rule, severity: RULES[rule].severity, file: relative(SRC, file), line, message, detail })
+  findings.push({ rule, severity: RULES[rule].severity, file: repoPath(file), line, message, detail })
 }
 
 for (const file of files) {
-  const raw = readFileSync(file, 'utf8')
-  const lines = raw.split('\n')
-
-  // 本文件内声明的令牌（组件私有令牌是合法的第二层）
-  const localTokens = new Set()
-  for (const m of raw.matchAll(/(--wot-[a-z0-9_-]+)\s*:/g)) localTokens.add(m[1])
-  for (const m of raw.matchAll(/\$[\w-]+:\s*var\(\s*(--wot-[a-z0-9_-]+)/g)) localTokens.add(m[1])
+  const source = readScss(file)
+  const lines = source.split('\n')
+  const known = new Set([...globalTokens, ...declaredNames(source), ...mixinTokens(source)])
+  for (const { name, start, end } of missingTokens(source, known)) {
+    add('D001', file, lineAt(source, start), name, source.slice(start, end).replace(/\s+/g, ' '))
+  }
 
   /**
    * 标记「位于 `$x: var(...)` 令牌声明内部」的行。
@@ -191,7 +284,7 @@ for (const file of files) {
   const inTokenDecl = new Array(lines.length).fill(false)
   let declDepth = 0
   for (let i = 0; i < lines.length; i++) {
-    const code = stripComments(lines[i])
+    const code = lines[i]
     if (declDepth > 0) inTokenDecl[i] = true
     const opens = (code.match(/\(/g) || []).length
     const closes = (code.match(/\)/g) || []).length
@@ -202,17 +295,9 @@ for (const file of files) {
     }
   }
 
-  lines.forEach((line, idx) => {
-    const code = stripComments(line)
+  lines.forEach((code, idx) => {
     if (!code.trim()) return
     const ln = idx + 1
-
-    // D001 未声明令牌
-    for (const m of code.matchAll(/var\(\s*(--wot-[a-z0-9_-]+)/g)) {
-      const name = m[1]
-      if (globalTokens.has(name) || localTokens.has(name)) continue
-      add('D001', file, ln, name, code.trim())
-    }
 
     // 令牌声明行本身不参与硬编码检查（回退值是合法兜底）
     const isTokenDecl = /^\s*\$[\w-]+:\s*var\(/.test(code)
@@ -267,35 +352,40 @@ for (const file of files) {
   })
 }
 
-// D011 触控目标
-for (const t of TOUCH_TARGETS) {
-  const p = join(SRC, t.file)
-  if (!existsSync(p)) continue
-  const raw = readFileSync(p, 'utf8')
-  const line = raw.split('\n').findIndex((l) => l.includes(t.token) && /var\(/.test(l))
-  const m = line >= 0 ? raw.split('\n')[line].match(/\$n-(\d+)/) : null
-  const size = m ? Number(m[1]) : t.expect
+// D011 默认可交互尺寸（SCSS 视觉尺寸是提示，不等于实际命中区）。
+const byComponentStyle = new Map(files.map((file) => [componentPaths.get(repoPath(file)).local, file]))
+for (const [component, token] of TOUCH_TARGETS) {
+  const file = byComponentStyle.get(`${component}/index.scss`)
+  if (!file) continue
+  const source = readScss(file)
+  const ref = [...varCalls(source)].find(({ name }) => name === token)
+  const dimensions = ref?.fallback.match(/^(?:\$n-(\d+)|(\d+(?:\.\d+)?)px)$/)
+  if (!dimensions) continue
+  const size = Number(dimensions[1] ?? dimensions[2])
   if (size < 44) {
-    add('D011', p, line + 1, `${t.token} = ${size}px`, `低于 44pt 下限 ${44 - size}px`)
+    add('D011', file, lineAt(source, ref.start), `${token} = ${size}px`, `距 44px 建议值 ${44 - size}px，请核查交互命中区`)
   }
 }
 
-// D012 对比度（文件级，不指向行）
-const resolveColor = buildColorResolver()
-for (const p of CONTRAST_PAIRS) {
-  const fg = resolveColor(p.fg)
-  const bg = resolveColor(p.bg)
-  if (!fg || !bg) continue // 令牌改名时宁可不报，也不要用假色值误判
-  const ratio = contrast(fg, bg)
-  if (ratio < p.need) {
-    findings.push({
-      rule: 'D012',
-      severity: RULES.D012.severity,
-      file: 'styles/theme/light.scss',
-      line: 0,
-      message: `${p.name} = ${ratio.toFixed(2)}:1`,
-      detail: `需要 ${p.need}:1（${fg} on ${bg}）`
-    })
+// D012 分开解析亮/暗语义。丢失或无效的必测令牌也必须报告，不能再静默跳过。
+const contrastCoverage = {}
+for (const { mode, file, tokens } of modes) {
+  const resolveColor = buildColorResolver(new Map([...baseTokens, ...tokens]))
+  contrastCoverage[mode] = 0
+  for (const { fg, bg, need } of CONTRAST_PAIRS) {
+    const foreground = resolveColor(`--wot-${fg}`)
+    const background = resolveColor(`--wot-${bg}`)
+    const line = tokens.get(`--wot-${fg === 'text-white' ? bg : fg}`)?.line ?? 0
+    const label = `${fg} / ${bg}`
+    if (!foreground || !background) {
+      add('D012', file, line, `${label} 无法计算`, `缺少或无法解析为不透明色值：${[!foreground && fg, !background && bg].filter(Boolean).map((key) => `--wot-${key}`).join('、')}`)
+      continue
+    }
+    contrastCoverage[mode]++
+    const ratio = contrast(foreground, background)
+    if (ratio < need) {
+      add('D012', file, line, `${label} = ${ratio.toFixed(2)}:1`, `需要 ${need}:1（${foreground} on ${background}）`)
+    }
   }
 }
 
@@ -308,24 +398,35 @@ const only = process.argv.includes('--only')
   : null
 const filtered = only ? findings.filter((f) => only.includes(f.rule)) : findings
 
-/** 基线指纹：不含行号，见文件头「基线说明」 */
-// 路径分隔符必须归一化成 `/`：`relative()` 在 Windows 上产出反斜杠，
-// 而基线键是正斜杠（CI 在 Linux 上生成），不归一化会让整份基线在
-// Windows 上静默失效——已签核的存量全被报成「新增」，--strict 永远红。
-const fingerprint = (f) => `${f.rule}|${f.file.replace(/\\/g, '/')}|${f.message}`
-
+/** 报告物理路径，指纹保持拆包前的逻辑路径，兼顾历史基础件提级。 */
+function fingerprintPaths(file) {
+  const component = componentPaths.get(file)
+  if (component) {
+    const { layer, local } = component
+    return [...new Set([`${layer || 'components'}/${local}`, `components/${local}`, `primitives/${local}`, file])]
+  }
+  const themePrefix = `${repoPath(themeRoot)}/`
+  return file.startsWith(themePrefix)
+    ? [`styles/theme/${file.slice(themePrefix.length)}`, file]
+    : [file]
+}
+const fingerprint = (f, file) => `${f.rule}|${file}|${f.message}`
 const baseline = existsSync(BASELINE_FILE) ? new Set(Object.keys(JSON.parse(readFileSync(BASELINE_FILE, 'utf8')))) : new Set()
+const isNew = (f) => !fingerprintPaths(f.file).some((path) => baseline.has(fingerprint(f, path)))
 
 if (process.argv.includes('--update-baseline')) {
   const next = {}
-  for (const f of filtered) next[fingerprint(f)] = true
+  for (const f of filtered) {
+    const paths = fingerprintPaths(f.file)
+    const key = paths.map((path) => fingerprint(f, path)).find((id) => baseline.has(id)) ?? fingerprint(f, paths[0])
+    next[key] = true
+  }
   writeFileSync(BASELINE_FILE, `${JSON.stringify(next, null, 2)}\n`)
   console.log(`已写入 ${BASELINE_FILE}：${Object.keys(next).length} 条存量`)
   process.exit(0)
 }
 
-const fresh = filtered.filter((f) => !baseline.has(fingerprint(f)))
-const isNew = (f) => !baseline.has(fingerprint(f))
+const fresh = filtered.filter(isNew)
 
 const byRule = new Map()
 for (const f of filtered) {
@@ -341,7 +442,12 @@ if (process.argv.includes('--json')) {
   console.log(
     JSON.stringify(
       {
-        scanned: { files: files.length, tokens: globalTokens.size },
+        scanned: {
+          files: files.length,
+          tokens: globalTokens.size,
+          roots: Object.fromEntries(roots.map(({ dir, files }) => [repoPath(dir), files.length])),
+          contrastPairs: contrastCoverage
+        },
         totals: { errors, warnings, findings: filtered.length, newErrors, baselined: filtered.length - fresh.length },
         rules: Object.fromEntries(
           Object.entries(RULES).map(([id, meta]) => [

@@ -41,7 +41,9 @@ $pull-refresh-text-font-size: var(--wot-pull-refresh-text-font-size, 13px) !defa
   }
 
   @include e(text) {
-    font-size: 13px;
+    // 局部变量保留 13px 回退，避免原生序列化普通属性时丢掉回退值。
+    --wot-pull-refresh-resolved-text-font-size: #{$pull-refresh-text-font-size};
+    font-size: var(--wot-pull-refresh-resolved-text-font-size);
     color: var(--wot-text-secondary, $text-secondary);
   }
 

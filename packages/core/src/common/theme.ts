@@ -32,6 +32,22 @@ export const SECONDARY_COLOR = BRAND[5]
 export const TEXT_MAIN_COLOR = '#2D273DFF'
 export const TEXT_SECONDARY_COLOR = '#6B7085FF'
 
+/** 语义强调色的 JS 镜像；SVG/原生文字不能查询样式表，覆盖值由 Provider 传入。 */
+export function resolveSemanticColor(
+  type: 'primary' | 'success' | 'warning' | 'danger',
+  theme: string,
+  variables: Partial<Record<string, string>> = {}
+): string {
+  const dark = theme === 'dark'
+  const defaults = {
+    primary: dark ? SECONDARY_COLOR : PRIMARY_COLOR,
+    success: GREEN[dark ? 5 : 8],
+    warning: ORANGE[dark ? 5 : 8],
+    danger: RED[dark ? 5 : 7]
+  }
+  return variables[type === 'primary' ? 'primary6' : `${type}Main`] || defaults[type]
+}
+
 /** 蓝色色阶（与 --wot-blue-* 对应） */
 export const BLUE = {
   1: '#F5F8FFFF',

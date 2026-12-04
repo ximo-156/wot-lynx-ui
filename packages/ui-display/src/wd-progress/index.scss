@@ -136,6 +136,18 @@ $progress-radius: var(--wot-progress-radius, $radius-full) !default;
   }
 
   @include m(inner) {
+    @include me(inner) {
+      background: var(--wot-progress-color, $primary-solid);
+    }
+    &.wd-progress--success .wd-progress__inner {
+      background: var(--wot-progress-success-color, $success-solid);
+    }
+    &.wd-progress--warning .wd-progress__inner {
+      background: var(--wot-progress-warning-color, $warning-solid);
+    }
+    &.wd-progress--danger .wd-progress__inner {
+      background: var(--wot-progress-danger-color, $danger-solid);
+    }
     @include me(outer) {
       height: 100%;
       border-radius: $progress-radius;

@@ -2,6 +2,7 @@
 /** Real canvas dimensions, separate renderer mount points, and a body-level Web preview. */
 import { computed, h, nextTick, onBeforeUnmount, onMounted, provide, ref, watch, type App, type Component } from 'vue'
 import { SCROLL_LOCK_TARGET_KEY } from '../../../packages/core/src/composables/useLockScroll'
+import { VIEWPORT_BREAKPOINTS } from '@wot-lynx/core/common/viewport'
 import { useRoute } from 'vitepress'
 import WdConfigProvider from 'wot-lynx-ui/components/wd-config-provider/wd-config-provider.vue'
 import { capturePreviewViewport, createLynxApp, installLynxGlobals, setPreviewViewport } from './lynx-dom'
@@ -11,7 +12,9 @@ import { loadDemo } from './demo-registry'
 const props = withDefaults(defineProps<{ name?: string }>(), { name: '' })
 const route = useRoute()
 const slug = computed(() => props.name || route.path.match(/^\/components\/([^/]+?)(?:\.html)?\/?$/)?.[1] || '')
+// Canvas theme is independent of the VitePress appearance switch.
 const theme = ref<'light' | 'dark'>('light')
+const themeClass = computed(() => `wot-theme-${theme.value}`)
 const mode = ref<'phone' | 'desktop'>('phone')
 const status = ref<'loading' | 'ready' | 'error'>('loading')
 const errorMessage = ref('')
@@ -169,14 +172,14 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div v-if="mode === 'phone'" class="wd-h5-preview__stage">
-      <div class="wd-h5-phone">
+      <div class="wd-h5-phone" :class="themeClass">
         <div class="wd-h5-phone__notch" />
-        <div class="wd-h5-phone__statusbar" :class="`is-${theme}`"><span>9:41</span><span>▂ ▄ ▆ ▰</span></div>
+        <div class="wd-h5-phone__statusbar"><span>9:41</span><span>▂ ▄ ▆ ▰</span></div>
         <div ref="phoneScreen" class="wd-h5-phone__screen" :class="`is-${theme}`" :data-viewport-width="canvasWidth" :data-viewport-height="canvasHeight">
           <div ref="phoneMount" class="wd-h5-preview__mount" />
           <div v-if="status !== 'ready'" class="wd-h5-preview__status" role="status">{{ status === 'error' ? errorMessage : '加载中…' }}</div>
         </div>
-        <div class="wd-h5-phone__homebar" :class="`is-${theme}`" />
+        <div class="wd-h5-phone__homebar" />
       </div>
     </div>
     <p class="wd-h5-preview__hint">{{ canvasWidth }} × {{ canvasHeight }} px · {{ mode === 'phone' ? '手机画布' : '桌面画布' }}</p>
@@ -193,7 +196,11 @@ onBeforeUnmount(() => {
             <button class="wd-h5-preview__btn" type="button" @click="reloadKey++">重载</button>
             <button ref="closeButton" class="wd-h5-preview__btn" type="button" aria-label="关闭桌面预览" @click="closeDesktop">收起</button>
           </div>
-          <div ref="desktopScreen" class="wd-h5-desktop__screen" :class="`is-${theme}`" :style="desktopStyle" :data-viewport-width="desktopCanvasWidth" :data-viewport-height="desktopCanvasHeight">
+          <div
+            ref="desktopScreen" class="wd-h5-desktop__screen"
+            :class="[themeClass, `is-${theme}`, { 'wd-h5-desktop__screen--wide': desktopCanvasWidth >= VIEWPORT_BREAKPOINTS.wide }]"
+            :style="desktopStyle" :data-viewport-width="desktopCanvasWidth" :data-viewport-height="desktopCanvasHeight"
+          >
             <div ref="desktopMount" class="wd-h5-preview__mount" />
             <div v-if="status !== 'ready'" class="wd-h5-preview__status" role="status">{{ status === 'error' ? errorMessage : '加载中…' }}</div>
           </div>
@@ -205,35 +212,36 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.wd-h5-preview { min-width: 0; border: 1px solid var(--vp-c-divider); border-radius: 12px; overflow: hidden; background: var(--vp-c-bg-soft); }
-.wd-h5-preview__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--vp-c-divider); background: var(--vp-c-bg); font-size: 13px; }
-.wd-h5-preview__title { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-.wd-h5-preview__dot { width: 8px; height: 8px; border-radius: 50%; background: #00a06d; }
-.wd-h5-preview__name { color: var(--vp-c-text-3); font-family: var(--vp-font-family-mono); font-size: 12px; }
-.wd-h5-preview__actions { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
-.wd-h5-preview__btn { border: 1px solid var(--vp-c-divider); background: var(--vp-c-bg); color: var(--vp-c-text-2); border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; line-height: 20px; white-space: nowrap; }
-.wd-h5-preview__btn.is-active { border-color: var(--vp-c-brand-1); color: var(--vp-c-brand-1); }
-.wd-h5-preview__btn:focus-visible, select:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 2px; }
-.wd-h5-preview__stage { display: flex; justify-content: center; padding: 16px 10px 20px; }
-.wd-h5-phone { position: relative; width: min(300px, 100%); height: 560px; display: flex; flex-direction: column; overflow: hidden; border-radius: 36px; background: #f5f5f7; box-shadow: 0 0 0 8px #1d1d1f, 0 18px 48px #0003; }
-.wd-h5-phone__notch { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 88px; height: 20px; border-radius: 12px; background: #1d1d1f; z-index: 20; }
-.wd-h5-phone__statusbar { flex: none; height: 30px; padding: 6px 18px 0; display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 600; color: #1d1d1f; background: #f5f5f7; }
-.wd-h5-phone__screen, .wd-h5-desktop__screen { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; transform: translate(0); background: #f5f5f7; overflow: hidden; }
+.wd-h5-preview { min-width: 0; border: var(--wot-stroke-main) solid var(--vp-c-divider); border-radius: var(--wot-radius-extra-large); overflow: hidden; background: var(--vp-c-bg-soft); }
+.wd-h5-preview__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wot-spacing-tight); padding: var(--wot-padding-main) var(--wot-padding-loose); border-bottom: var(--wot-stroke-main) solid var(--vp-c-divider); background: var(--vp-c-bg); }
+.wd-h5-preview__title { display: inline-flex; align-items: center; gap: var(--wot-spacing-extra-tight); font-size: var(--wot-typography-body-size-large); font-weight: var(--wot-font-weight-medium); }
+.wd-h5-preview__dot { width: var(--wot-n-8); height: var(--wot-n-8); border-radius: 50%; background: var(--vp-c-brand-1); }
+.wd-h5-preview__name { color: var(--vp-c-text-2); font-family: var(--vp-font-family-mono); font-size: var(--wot-typography-label-size-main); }
+.wd-h5-preview__actions { display: flex; flex-wrap: wrap; gap: var(--wot-spacing-extra-tight); width: 100%; }
+.wd-h5-preview__btn { border: var(--wot-stroke-main) solid var(--vp-c-border); background: var(--vp-c-bg); color: var(--vp-c-text-2); border-radius: var(--wot-radius-main); padding: var(--wot-padding-ultra-tight) var(--wot-padding-tight); font-size: var(--wot-typography-label-size-main); cursor: pointer; line-height: var(--wot-typography-body-line-height-size-main); white-space: nowrap; }
+.wd-h5-preview__btn.is-active { border-color: var(--vp-c-brand-1); color: var(--vp-c-brand-1); font-weight: var(--wot-font-weight-medium); }
+.wd-h5-preview__btn:focus-visible, select:focus-visible { outline: var(--wot-stroke-bold) solid var(--vp-c-brand-1); outline-offset: var(--wot-n-2); }
+.wd-h5-preview__stage { display: flex; justify-content: center; padding: var(--wot-padding-extra-loose) var(--wot-padding-main) var(--wot-padding-super-loose); }
+/* Each preview surface has its own complete foreground/background pair. */
+.wd-h5-phone { position: relative; width: min(300px, 100%); height: 560px; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--wot-n-36); background: var(--wot-filled-bottom); color: var(--wot-text-main); box-shadow: 0 0 0 var(--wot-n-8) var(--wot-coolgrey-10), 0 var(--wot-n-18) var(--wot-n-48) var(--wot-opac-5_20); }
+.wd-h5-phone__notch { position: absolute; top: var(--wot-n-8); left: 50%; transform: translateX(-50%); width: var(--wot-n-88); height: var(--wot-n-20); border-radius: var(--wot-radius-extra-large); background: var(--wot-coolgrey-10); z-index: 20; }
+.wd-h5-phone__statusbar { flex: none; height: 30px; padding: var(--wot-n-6) var(--wot-n-18) 0; display: flex; align-items: center; justify-content: space-between; font-size: var(--wot-typography-label-size-small); font-weight: var(--wot-font-weight-medium); }
+.wd-h5-phone__screen, .wd-h5-desktop__screen { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; transform: translate(0); background: var(--wot-filled-bottom); color: var(--wot-text-main); overflow: hidden; }
+:is(.wd-h5-phone__screen, .wd-h5-desktop__screen).is-light { color-scheme: only light; }
+:is(.wd-h5-phone__screen, .wd-h5-desktop__screen).is-dark { color-scheme: only dark; }
 .wd-h5-phone__screen { flex: 1; }
 .wd-h5-preview__mount { width: 100%; height: 100%; min-height: 0; }
-.wd-h5-preview__status { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; padding: 24px; font-size: 12px; color: #8e8e93; text-align: center; background: inherit; z-index: 30; }
-.wd-h5-phone__homebar { flex: none; height: 18px; display: flex; align-items: center; justify-content: center; background: #f5f5f7; }
-.wd-h5-phone__homebar::after { content: ''; width: 100px; height: 4px; border-radius: 2px; background: #1d1d1f; opacity: .85; }
-.wd-h5-phone__screen.is-dark, .wd-h5-phone__statusbar.is-dark, .wd-h5-phone__homebar.is-dark, .wd-h5-desktop__screen.is-dark { background: #121214; color: #f5f5f7; }
-.wd-h5-phone__homebar.is-dark::after { background: #f5f5f7; }
-.wd-h5-preview__hint { margin: 0; padding: 0 12px 10px; font-size: 11px; color: var(--vp-c-text-3); text-align: center; }
-.wd-h5-desktop { position: fixed; inset: 0; z-index: 200; display: flex; justify-content: center; align-items: center; padding: 16px; background: #0008; }
-.wd-h5-desktop__dialog { max-width: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: var(--vp-c-bg); box-shadow: 0 24px 64px #0006; }
-.wd-h5-desktop__chrome { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--vp-c-divider); background: var(--vp-c-bg-soft); }
-.wd-h5-desktop__url { flex: 1; min-width: 80px; font-size: 12px; font-family: var(--vp-font-family-mono); }
-.wd-h5-desktop__width { display: flex; align-items: center; gap: 6px; font-size: 12px; }
-.wd-h5-desktop__width select { border: 1px solid var(--vp-c-divider); border-radius: 6px; padding: 4px 8px; background: var(--vp-c-bg); color: var(--vp-c-text-1); }
-.wd-h5-desktop__size { font-size: 11px; color: var(--vp-c-text-3); }
+.wd-h5-preview__status { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; padding: var(--wot-padding-ultra-loose); font-size: var(--wot-typography-label-size-main); color: var(--wot-text-secondary); text-align: center; background: var(--wot-filled-bottom); z-index: 30; }
+.wd-h5-phone__homebar { flex: none; height: var(--wot-n-18); display: flex; align-items: center; justify-content: center; }
+.wd-h5-phone__homebar::after { content: ''; width: 100px; height: var(--wot-n-4); border-radius: var(--wot-radius-small); background: currentColor; }
+.wd-h5-preview__hint { margin: 0; padding: 0 var(--wot-padding-loose) var(--wot-padding-main); font-size: var(--wot-typography-label-size-main); color: var(--vp-c-text-2); text-align: center; }
+.wd-h5-desktop { position: fixed; inset: 0; z-index: 200; display: flex; justify-content: center; align-items: center; padding: var(--wot-padding-extra-loose); background: var(--wot-opac-7_55); }
+.wd-h5-desktop__dialog { max-width: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--wot-radius-extra-large); background: var(--vp-c-bg); box-shadow: 0 var(--wot-n-24) var(--wot-n-64) var(--wot-opac-6_30); }
+.wd-h5-desktop__chrome { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wot-spacing-tight); padding: var(--wot-padding-main) var(--wot-padding-loose); border-bottom: var(--wot-stroke-main) solid var(--vp-c-divider); background: var(--vp-c-bg-soft); }
+.wd-h5-desktop__url { flex: 1; min-width: 80px; font-size: var(--wot-typography-label-size-main); font-family: var(--vp-font-family-mono); }
+.wd-h5-desktop__width { display: flex; align-items: center; gap: var(--wot-spacing-extra-tight); font-size: var(--wot-typography-label-size-main); }
+.wd-h5-desktop__width select { border: var(--wot-stroke-main) solid var(--vp-c-border); border-radius: var(--wot-radius-main); padding: var(--wot-padding-super-tight) var(--wot-padding-tight); background: var(--vp-c-bg); color: var(--vp-c-text-1); }
+.wd-h5-desktop__size { font-size: var(--wot-typography-label-size-main); color: var(--vp-c-text-2); }
 .wd-h5-desktop__screen { flex: none; }
-.wd-h5-desktop__notice { margin: 0; padding: 8px 12px; font-size: 11px; color: var(--vp-c-text-2); }
+.wd-h5-desktop__notice { margin: 0; padding: var(--wot-padding-tight) var(--wot-padding-loose); font-size: var(--wot-typography-label-size-main); color: var(--vp-c-text-2); }
 </style>

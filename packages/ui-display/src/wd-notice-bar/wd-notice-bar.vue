@@ -45,7 +45,7 @@ import { WdTextSlot } from '@wot-lynx/core/common/textSlot'
 import { type NoticeBarExpose, noticeBarProps } from './types'
 import { useAlive } from '@wot-lynx/core/composables/useAlive'
 import { useGlobalConfig } from '@wot-lynx/core/composables/useGlobalConfig'
-import { ORANGE, RED, PRIMARY_COLOR, SECONDARY_COLOR, THEME_TEXT_COLOR } from '@wot-lynx/core/common/theme'
+import { resolveSemanticColor, THEME_TEXT_COLOR } from '@wot-lynx/core/common/theme'
 
 // 实例唯一 id 前缀：getRect 按 id 度量，同页多实例避免选择器串台
 const instanceId = `wd-notice-bar-${uuid()}`
@@ -100,9 +100,9 @@ const textColor = computed(() => {
   const variables = globalConfig.value.themeVars
   const dark = globalConfig.value.theme === 'dark'
   const colors: Record<string, string> = {
-    warning: variables.noticeBarWarningColor || variables.warningMain || ORANGE[dark ? 5 : 6],
-    info: variables.noticeBarInfoColor || variables.primary6 || (dark ? SECONDARY_COLOR : PRIMARY_COLOR),
-    danger: variables.noticeBarDangerColor || variables.dangerMain || RED[dark ? 5 : 6]
+    warning: variables.noticeBarWarningColor || resolveSemanticColor('warning', globalConfig.value.theme, variables),
+    info: variables.noticeBarInfoColor || resolveSemanticColor('primary', globalConfig.value.theme, variables),
+    danger: variables.noticeBarDangerColor || resolveSemanticColor('danger', globalConfig.value.theme, variables)
   }
   return colors[props.type] || variables.textMain || THEME_TEXT_COLOR[dark ? 'dark' : 'light']
 })
@@ -281,7 +281,7 @@ defineExpose<NoticeBarExpose>({ reset })
 
 <template>
   <view v-if="show" :class="`wd-notice-bar ${customClass} ${noticeBarClass}`" :style="rootStyle">
-    <WdIcon v-if="prefix" custom-class="wd-notice-bar__prefix" :name="prefix"></WdIcon>
+    <WdIcon v-if="prefix" custom-class="wd-notice-bar__prefix" :color="textColor" :name="prefix"></WdIcon>
     <slot v-else name="prefix"></slot>
     <view class="wd-notice-bar__wrap" :id="`${instanceId}-wrap`">
       <view class="wd-notice-bar__content" :id="`${instanceId}-content`" :style="animation" @transitionend="animationEnd" @tap="handleClick">
@@ -295,7 +295,7 @@ defineExpose<NoticeBarExpose>({ reset })
       </view>
     </view>
     <slot name="suffix">
-      <WdIcon v-if="closable" custom-class="wd-notice-bar__suffix" name="close" @tap="handleClose"></WdIcon>
+      <WdIcon v-if="closable" custom-class="wd-notice-bar__suffix" :color="textColor" name="close" @tap="handleClose"></WdIcon>
     </slot>
   </view>
 </template>

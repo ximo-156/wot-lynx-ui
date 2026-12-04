@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue-lynx'
-import { getSystemInfo, useSafeArea, useToast, usePageScrollLock, useQueue } from 'wot-lynx-ui'
+import { getSystemInfo, useSafeArea, useToast, usePageScrollLock, useQueue, VIEWPORT_BREAKPOINTS } from 'wot-lynx-ui'
 import { useDemoViewport } from '../useDemoViewport'
 
 import { testSections, totalItems, type TestItem } from './checklist'
@@ -50,9 +50,12 @@ const { closeOutside } = useQueue()
 // ---------- 设备信息 / 页面安全区 ----------
 const { width: viewportWidth, height: viewportHeight, revision: viewportRevision, insets, inset } = useSafeArea()
 const { onViewportLayout } = useDemoViewport()
+const wide = computed(() => viewportWidth.value >= VIEWPORT_BREAKPOINTS.wide)
+// Keep the logical px addition for native safe-area handling; match the CSS padding tokens.
+const padding = computed(() => wide.value ? 24 : 16)
 const pageStyle = computed(() => ({
-  'padding-top': inset('top', 12),
-  'padding-bottom': inset('bottom', 12)
+  'padding-top': inset('top', padding.value),
+  'padding-bottom': inset('bottom', padding.value)
 }))
 const deviceInfo = computed(() => {
   void viewportRevision.value
@@ -249,7 +252,7 @@ const safeAreaText = computed(() => {
         theme 受控切换：亮/暗令牌由 provider 根 view 的 wot-theme-* 类翻转（第 8 组验证）。 -->
   <view class="app-viewport" @layoutchange="onViewportLayout">
   <wd-config-provider :theme="themeMode" custom-class="app-root" @tap="closeOutside">
-    <scroll-view id="device-test-page" scroll-orientation="vertical" :scroll-enable="!pageScrollLocked" :enable-scroll="!pageScrollLocked" class="page" :style="pageStyle">
+    <scroll-view id="device-test-page" scroll-orientation="vertical" :scroll-enable="!pageScrollLocked" :enable-scroll="!pageScrollLocked" class="page" :class="{ 'page--wide': wide }" :style="pageStyle">
       <!-- ============ 头部：设备信息 ============ -->
       <view class="header">
         <text class="header__title">wot-lynx-ui 真机测试</text>
@@ -327,8 +330,7 @@ const safeAreaText = computed(() => {
         </view>
         <view class="row">
           <wd-button disabled>禁用</wd-button>
-          <!-- 不显式传 loading-color：loading 前景色跟随按钮文字色（暗色下随
-               --wot-button-main-color 翻成深色墨，白环压浅色主底会不可见） -->
+          <!-- 不显式传 loading-color：白色加载环随按钮正文，背景使用可承载白字的实心主色。 -->
           <wd-button type="primary" loading>加载中</wd-button>
           <wd-button type="danger" round>圆角</wd-button>
           <wd-button type="primary" block>块级</wd-button>
@@ -575,11 +577,11 @@ const safeAreaText = computed(() => {
           <wd-button size="small" :type="themeMode === 'dark' ? 'primary' : 'info'" @tap="themeMode = 'dark'">暗色</wd-button>
           <text class="tag">当前：{{ themeMode }}</text>
         </view>
-        <!-- themeVars 覆盖：嵌套 provider 需显式透传 theme，否则回退默认 light -->
-        <wd-config-provider :theme="themeMode" :theme-vars="{ primary6: '#FF8800' }">
+        <!-- 未显式指定主题时，嵌套 Provider 继承外层；仅覆盖实心底，不影响强调色。 -->
+        <wd-config-provider :theme-vars="{ primarySolid: '#A94605', primarySolidClicked: '#813604' }">
           <view class="row">
-            <wd-button type="primary" size="small">themeVars 覆盖主色</wd-button>
-            <text class="tag">var(--wot-primary-6) 被覆盖为 #FF8800</text>
+            <wd-button type="primary" size="small">themeVars 覆盖底色</wd-button>
+            <text class="tag">primarySolid → #A94605</text>
           </view>
         </wd-config-provider>
         <!-- rpx 与 px 对比：Lynx 仅支持 px/% ，rpx 解析为 0（web-core convertLengthToPx） -->
@@ -609,66 +611,72 @@ const safeAreaText = computed(() => {
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  padding: 12px;
+  /* Base spacing remains available when a host cannot resolve the inline safe area. */
+  padding: var(--wot-padding-extra-loose);
   background-color: var(--wot-filled-bottom);
 }
 
+.page--wide {
+  padding: var(--wot-padding-ultra-loose);
+}
+
 .header {
-  padding: 12px 4px;
+  padding: var(--wot-padding-loose) var(--wot-padding-super-tight);
 }
 
 .header__title {
-  font-size: 20px;
-  font-weight: 600;
+  font-size: var(--wot-typography-title-size-large);
+  font-weight: var(--wot-font-weight-medium);
   color: var(--wot-text-main);
 }
 
 .header__sub {
-  font-size: 12px;
+  font-size: var(--wot-typography-label-size-main);
   color: var(--wot-text-auxiliary);
-  margin-top: 2px;
+  margin-top: var(--wot-spacing-ultra-tight);
 }
 
 .header__device {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--wot-spacing-tight);
+  margin-top: var(--wot-spacing-tight);
 }
 
 .header__device-item {
-  font-size: 11px;
+  font-size: var(--wot-typography-label-size-small);
   color: var(--wot-text-secondary);
-  background: var(--wot-filled-bottom);
-  border-radius: 4px;
-  padding: 2px 6px;
+  background: var(--wot-filled-oppo);
+  border-radius: var(--wot-radius-main);
+  padding: var(--wot-padding-ultra-tight) var(--wot-padding-extra-tight);
 }
 
-/* 模式 / 主题切换 chips：选中态用主色底，未选中用中性底 */
+/* 模式 / 主题切换 chips：白字搭配实心主色，未选中用中性表面。 */
 .header__modes {
   display: flex;
   flex-direction: row;
-  gap: 8px;
-  margin-top: 8px;
+  flex-wrap: wrap;
+  gap: var(--wot-spacing-tight);
+  margin-top: var(--wot-spacing-tight);
 }
 
 .mode {
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: var(--wot-filled-bottom);
-  border-width: 1px;
+  padding: var(--wot-padding-extra-tight) var(--wot-padding-loose);
+  border-radius: var(--wot-radius-large);
+  background: var(--wot-filled-oppo);
+  border-width: var(--wot-stroke-main);
   border-style: solid;
   border-color: var(--wot-border-main);
 }
 
 .mode--on {
-  background: var(--wot-primary-6);
-  border-color: var(--wot-primary-6);
+  background: var(--wot-primary-solid);
+  border-color: var(--wot-primary-solid);
 }
 
 .mode__text {
-  font-size: 12px;
+  font-size: var(--wot-typography-label-size-main);
   color: var(--wot-text-main);
 }
 
@@ -678,24 +686,26 @@ const safeAreaText = computed(() => {
 
 .card {
   background: var(--wot-filled-oppo);
-  border-radius: 12px;
-  border-width: 1px;
+  border-radius: var(--wot-radius-extra-large);
+  border-width: var(--wot-stroke-main);
   border-style: solid;
   border-color: var(--wot-border-main);
-  padding: 12px;
-  margin-bottom: 12px;
+  padding: var(--wot-padding-loose);
+  margin-bottom: var(--wot-spacing-extra-loose);
 }
 
 .card__title {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--wot-typography-body-size-large);
+  font-weight: var(--wot-font-weight-medium);
+  line-height: var(--wot-typography-body-line-height-size-large);
   color: var(--wot-text-main);
 }
 
 .card__hint {
-  font-size: 11px;
+  font-size: var(--wot-typography-label-size-main);
+  line-height: var(--wot-typography-label-line-height-size-main);
   color: var(--wot-text-auxiliary);
-  margin: 2px 0 8px;
+  margin: var(--wot-spacing-ultra-tight) 0 var(--wot-spacing-tight);
 }
 
 .row {
@@ -703,8 +713,8 @@ const safeAreaText = computed(() => {
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: var(--wot-spacing-tight);
+  margin-bottom: var(--wot-spacing-tight);
 }
 
 /* Slider 独立成行：不改按钮等演示依赖的全局 row wrap。 */

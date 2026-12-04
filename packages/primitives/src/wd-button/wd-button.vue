@@ -29,7 +29,7 @@ import { useGlobalConfig } from '@wot-lynx/core/composables/useGlobalConfig'
 import type { LoadingProps } from '../wd-loading/types'
 import { createStyleResolver } from '@wot-lynx/core/common/style'
 import { WdTextSlot } from '@wot-lynx/core/common/textSlot'
-import { GREEN, ORANGE, PRIMARY_COLOR, RED, SECONDARY_COLOR, THEME_TEXT_COLOR } from '@wot-lynx/core/common/theme'
+import { resolveSemanticColor, THEME_TEXT_COLOR } from '@wot-lynx/core/common/theme'
 
 const props = defineProps(buttonProps)
 const slots = useSlots()
@@ -81,9 +81,8 @@ const OPEN_TYPE_EVENTS: Partial<Record<ButtonOpenType, OpenTypeEvent>> = {
  * plain-text token for a solid button (which makes its foreground equal its bg).
  * Arbitrary stylesheet overrides still need a concrete color via themeVars.
  *
- * 实心按钮前景恒为白字：暗色主色阶梯是提亮取向（-5 档），白字压浅色底约
- * 2.8:1——2026-11-06 用户确认的「彩色底 + 白字」统一观感，有意接受该对比度
- * （dark.scss 同处有说明，勿再翻成深色墨）。loading 圆环与图标走这条计算值。
+ * 实心按钮、图标和加载环保留白色；背景走独立 solid 令牌。
+ * 其余变体使用同一语义强调色，避免文字与图形分用原始色阶。
  */
 const buttonTextColor = computed(() => {
   const themeVars = globalConfig.value.themeVars as Record<string, string>
@@ -95,10 +94,10 @@ const buttonTextColor = computed(() => {
     return themeVars.buttonMainColor || themeVars.textWhite || '#ffffff'
   }
   const colors: Record<string, string> = {
-    primary: themeVars.buttonPrimaryColor || themeVars.primary6 || (dark ? SECONDARY_COLOR : PRIMARY_COLOR),
-    success: themeVars.buttonSuccessColor || themeVars.successMain || GREEN[dark ? 5 : 6],
-    warning: themeVars.buttonWarningColor || themeVars.warningMain || ORANGE[dark ? 5 : 6],
-    danger: themeVars.buttonDangerColor || themeVars.dangerMain || RED[dark ? 5 : 6],
+    primary: themeVars.buttonPrimaryColor || resolveSemanticColor('primary', globalConfig.value.theme, themeVars),
+    success: themeVars.buttonSuccessColor || resolveSemanticColor('success', globalConfig.value.theme, themeVars),
+    warning: themeVars.buttonWarningColor || resolveSemanticColor('warning', globalConfig.value.theme, themeVars),
+    danger: themeVars.buttonDangerColor || resolveSemanticColor('danger', globalConfig.value.theme, themeVars),
     info: themeVars.buttonInfoColor || themeVars.textMain || THEME_TEXT_COLOR[dark ? 'dark' : 'light']
   }
   return colors[type] || colors.primary

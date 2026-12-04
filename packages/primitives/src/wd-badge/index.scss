@@ -8,15 +8,15 @@ $badge-min-width: var(--wot-badge-min-width, $n-16) !default;
 // 徽标内边距
 $badge-padding: var(--wot-badge-padding, $padding-zero $padding-super-tight) !default;
 // 危险类型背景色
-$badge-danger-bg: var(--wot-badge-danger-bg, $danger-main) !default;
+$badge-danger-bg: var(--wot-badge-danger-bg, $danger-solid) !default;
 // 成功类型背景色
-$badge-success-bg: var(--wot-badge-success-bg, $success-main) !default;
+$badge-success-bg: var(--wot-badge-success-bg, $success-solid) !default;
 // 警告类型背景色
-$badge-warning-bg: var(--wot-badge-warning-bg, $warning-main) !default;
+$badge-warning-bg: var(--wot-badge-warning-bg, $warning-solid) !default;
 // 信息类型背景色
 $badge-info-bg: var(--wot-badge-info-bg, $filled-content) !default;
 // 主类型背景色
-$badge-primary-bg: var(--wot-badge-primary-bg, $primary-6) !default;
+$badge-primary-bg: var(--wot-badge-primary-bg, $primary-solid) !default;
 // 徽标文本颜色
 $badge-color: var(--wot-badge-color, $text-white) !default;
 // 信息类型文本颜色

@@ -55,7 +55,7 @@ Lynx 的百分比高度只相对「已确定高度」的父级解析：中间层
 | 页面跳转 | `uni.navigateTo` | 原生 `navigate` 事件 + 宿主模块（`configureHost({ navigateTo })` / `NativeModules.WotLynxUI`）；无宿主时只抛事件，由业务自行路由 |
 | 安全区 | `uni.getSystemInfoSync` | `useSafeArea` 统一读取宿主视口 inset、扩展 SystemInfo 字段或原生 env；缺失数据不等同于零遮挡 |
 | 小程序标签 | `<block>` / `<rich-text>` / `data-*` 属性 | `<template>` / `<text>`（Lynx `__SetAttribute` 不支持任意 `data-*`） |
-| 内联 CSS 变量 | `:style="{ '--x': v }"` 或字符串 | `ev.style[key]` 通道会丢弃 `--x`；主题变量改由**根节点 `style` 属性串**下发（见下节），普通样式仍走对象语法 |
+| 内联 CSS 变量 | `:style="{ '--x': v }"` 或字符串 | `themeVars` 经 `WdConfigProvider` / `WdRootPortal` 的对象样式通道下发；变量与普通样式都由逐元素 Style Funnel 管理（见下节） |
 | 主线程 worklet | 无此概念 | 声明式 MTS（`'main thread'`），且 worklet 之间禁止互相引用（真机会 TDZ，见 `CONVENTIONS.md` §21） |
 
 ## 安全区与弹层扩展
@@ -66,29 +66,17 @@ Lynx 的百分比高度只相对「已确定高度」的父级解析：中间层
 
 ## 主题变量与内联样式通道（已实测）
 
-Lynx 的 `SET_STYLE` 是**逐属性合并**（`Object.assign(el.style, value)` 语义），浏览器
-CSSOM 对 `el.style['--custom-property'] = …` 的赋值会**静默丢弃**自定义属性；同理
-`@lynx-js/testing-environment` 的 DOM shim 与 jsdom 也丢弃。因此 `WdConfigProvider` /
-`WdRootPortal` 把主题变量拼成声明串，直接写到根节点的 `style` 属性上：
+`WdConfigProvider` 将 camelCase 主题变量映射成 `--wot-*`，与普通样式一起通过原生对象样式通道下发。`WdRootPortal` 镜像当前 Provider 的主题类和变量，因此弹层也能保留自定义配色。
 
-```
-style="--wot-primary-6:#FF8800;"    ← 变量通道（自定义属性）
-:style="{ padding: '12px' }"        ← 对象通道（普通属性，Style Funnel 管理）
+```vue
+<WdConfigProvider :theme-vars="{ primary6: '#0B6F51', primarySolid: '#0B6F51' }" :custom-style="{ padding: '12px' }">
+  <App />
+</WdConfigProvider>
 ```
 
-两条通道按「`--*` / 普通键」分工，互不覆盖；变量被撤回时输出空声明（`--k:;`）以清除
-继承值。已在真实 Lynx Web 预览（`__web_preview` + 设备模拟）核实：
-`getComputedStyle(provider).getPropertyValue('--wot-primary-6')` 返回 `#FF8800`，
-主题按钮背景随之变化。
+原生 `SET_STYLE` 逐属性合并。每个元素独立的 Style Funnel 会记住曾下发的键；撤回变量或普通覆盖时显式下发空值，避免旧值残留。不查询浏览器 DOM，也不使用字符串属性写入或临时定位属性。
 
-注意：
-
-- 变量宿主用一次性 `wd-css-vars="<uuid>"` 自定义属性定位（`data-*` 在 vue-lynx 里走
-  dataset 专用 PAPI，测试环境会抛错），不要改为 `data-*`；
-- 单元测试环境（jsdom）不计算 CSS 变量，断言请读取 `style` 属性字符串，而不是
-  `getComputedStyle`；
-- 纯原生渲染宿主（无 `document`）跳过属性写入，此时由 `wot-theme-light` /
-  `wot-theme-dark` 类提供语义令牌兜底；`themeVars` 的自定义覆盖在该宿主上不生效。
+测试中可读取元素的 `style` 验证下发与撤回；jsdom 不证明 CSS 变量计算或真机绘制。Web 预览可用计算样式核对最终颜色；Android/iOS 上的自定义变量、固定弹层与嵌套主题仍应按目标宿主验收。
 
 ## 布局引擎差异（业务侧必读）
 

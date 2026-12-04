@@ -105,6 +105,6 @@ it('Sticky/StickyBox 真机示例有独立滚动视口、固定高居中标签�
   const { container } = render(defineComponent(() => () => h('view', { class: 'demo-sticky-label' }, [h('text', { class: 'demo-sticky-label__text' }, '标签')])))
   const wrapper = container.querySelector('.demo-sticky-label') || container
   const text = wrapper.querySelector('.demo-sticky-label__text')!
-  expect(declarations(wrapper, sheet)).toMatchObject({ display: 'flex', 'flex-direction': 'row', 'align-items': 'center', 'justify-content': 'center', height: '40px', 'flex-shrink': '0' })
-  expect(declarations(text, sheet)).toMatchObject({ 'font-size': '13px', 'line-height': '20px', 'text-align': 'center' })
+  expect(declarations(wrapper, sheet)).toMatchObject({ display: 'flex', 'flex-direction': 'row', 'align-items': 'center', 'justify-content': 'center', height: 'var(--wot-n-40)', 'flex-shrink': '0' })
+  expect(declarations(text, sheet)).toMatchObject({ 'font-size': 'var(--wot-typography-body-size-main)', 'line-height': 'var(--wot-typography-body-line-height-size-main)', 'text-align': 'center' })
 })

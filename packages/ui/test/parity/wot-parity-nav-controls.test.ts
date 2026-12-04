@@ -569,16 +569,26 @@ function cssRules(component: string, official: boolean) {
 }
 const GEOMETRY: Array<[string, string, string[]]> = [
   ['wd-tabs', '.wd-tabs__nav-item', ['font-size', 'line-height', 'padding', 'flex', 'min-width']], ['wd-tabs', '.wd-tabs__line.is-dot', ['width', 'height', 'bottom', 'border-radius']],
-  ['wd-tab', '.wd-tab', ['width', 'flex-shrink', 'box-sizing']], ['wd-tab', '.wd-tab__body--inactive', ['height', 'transition']],
+  ['wd-tab', '.wd-tab', ['width', 'flex-shrink', 'box-sizing']], ['wd-tab', '.wd-tab__body--inactive', ['height']],
   ['wd-tabbar', '.wd-tabbar', ['height']], ['wd-tabbar', '.wd-tabbar--round', ['margin-left', 'margin-right', 'border-radius']], ['wd-tabbar-item', '.wd-tabbar-item', ['height', 'flex']], ['wd-tabbar-item', '.wd-tabbar-item__body-title', ['font-size', 'line-height']],
   ['wd-sidebar', '.wd-sidebar', ['width', 'height']], ['wd-sidebar-item', '.wd-sidebar-item', ['padding', 'min-height', 'font-size', 'line-height', 'box-sizing']], ['wd-sidebar-item', '.wd-sidebar-item .wd-sidebar-item__icon', ['font-size', 'margin-right']],
   ['wd-step', '.wd-step__circle', ['width', 'height', 'border-radius']], ['wd-step', '.wd-step__circle-text', ['font-size', 'line-height', 'font-weight']], ['wd-step', '.wd-step__line', ['width', 'height', 'top', 'left']], ['wd-step', '.wd-step__description', ['font-size', 'line-height', 'margin-top', 'padding']],
   ['wd-navbar', '.wd-navbar', ['height', 'line-height', 'box-sizing']], ['wd-navbar', '.wd-navbar__title', ['max-width', 'font-size', 'font-weight', 'height']], ['wd-navbar-capsule', '.wd-navbar-capsule', ['width', 'height', 'box-sizing']], ['wd-navbar-capsule', '.wd-navbar-capsule .wd-navbar-capsule__icon', ['font-size', 'flex']],
-  ['wd-pagination', '.wd-pagination', ['padding']], ['wd-pagination', '.wd-pagination__size', ['font-size', 'line-height', 'flex']], ['wd-collapse', '.wd-collapse.is-viewmore', ['padding']], ['wd-collapse', '.wd-collapse__arrow', ['font-size', 'height', 'line-height', 'transition']],
+  ['wd-pagination', '.wd-pagination', ['padding']], ['wd-pagination', '.wd-pagination__size', ['font-size', 'line-height', 'flex']], ['wd-collapse', '.wd-collapse.is-viewmore', ['padding']], ['wd-collapse', '.wd-collapse__arrow', ['font-size', 'height', 'line-height']],
   ['wd-collapse-item', '.wd-collapse-item__header', ['padding', 'overflow']], ['wd-collapse-item', '.wd-collapse-item__body', ['padding', 'font-size', 'line-height']], ['wd-drop-menu', '.wd-drop-menu__option', ['height', 'padding', 'box-sizing', 'min-width', 'flex']], ['wd-drop-menu', '.wd-drop-menu__option-title-text', ['font-size', 'line-height']],
-  ['wd-drop-menu-item', '.wd-drop-item__option', ['padding', 'transition']], ['wd-drop-menu-item', '.wd-drop-item__tip', ['font-size', 'line-height', 'margin-left']], ['wd-sort-button', '.wd-sort-button', ['height']], ['wd-sort-button', '.wd-sort-button__right', ['width', 'height', 'margin-left']], ['wd-sort-button', '.wd-sort-button .wd-sort-button__icon-up', ['font-size', 'top', 'transform', 'transform-origin']]
+  ['wd-drop-menu-item', '.wd-drop-item__option', ['padding']], ['wd-drop-menu-item', '.wd-drop-item__tip', ['font-size', 'line-height', 'margin-left']], ['wd-sort-button', '.wd-sort-button', ['height']], ['wd-sort-button', '.wd-sort-button__right', ['width', 'height', 'margin-left']], ['wd-sort-button', '.wd-sort-button .wd-sort-button__icon-up', ['font-size', 'top', 'transform', 'transform-origin']]
 ]
 describe('actual official non-theme CSS geometry and native layout', () => {
+  it.each([
+    ['wd-tab', '.wd-tab__body--inactive', 'height', 'slow', '300ms'],
+    ['wd-collapse', '.wd-collapse__arrow', 'transform', 'fast', '120ms'],
+    ['wd-drop-menu-item', '.wd-drop-item__option', 'color', 'base', '200ms']
+  ])('%s motion follows the local duration/easing tokens, independently of reference geometry', (component, selector, property, speed, duration) => {
+    const transition = cssRules(component, false).get(selector)!.transition
+    expect(compRead(component, 'index.css')).toContain(`var(--wot-motion-${speed}, ${duration})`)
+    expect(compRead(component, 'index.css')).toContain('--wot-easing-standard')
+    expect(transition).toBe(`${property} ${duration} cubic-bezier(0.4,0,0.2,1)`)
+  })
   it.skipIf(!hasWotRef()).each(GEOMETRY)('%s %s matches official dimension/spacing defaults', (component, selector, properties) => {
     const actual = cssRules(component, false).get(selector), expected = cssRules(component, true).get(selector)
     expect(actual, selector).toBeDefined(); expect(expected, selector).toBeDefined()

@@ -1,35 +1,33 @@
 # 主题与设计令牌
 
-wot-lynx-ui 保留 **wot-ui 2.3.2 的设计令牌命名与度量体系**（`--wot-*`）：字号、间距、圆角、描边以及原始色阶继续使用官方刻度。默认品牌色和文字色使用独立 `--wot-brand-*` 令牌，由亮 / 暗语义层引用；这不是官方蓝色默认主题，也不代表逐像素视觉一致。现有 `themeVars` 键和 CSS 变量名继续保留。
+wot-lynx-ui 沿用 WOT-UI 2.3.2 的 `--wot-*` 令牌命名与原始刻度作为设计参考，自行定义品牌色与亮 / 暗主题的语义映射。
 
-亮色默认品牌：**主色 `#755FFE`、次主题色 `#9A89FF`、主文字 `#2D273D`、次文字 `#979797`**。成功 / 危险 / 警告语义保持原有绿 / 红 / 橙色，不因品牌定制而改色。
+品牌原色 `--wot-brand-6` 是 `#755FFE`，不等于所有场景下的主色。浅色强调色 `--wot-primary-6` 是 `#5F48D9`，深色强调色是 `#9A89FF`；浅色主文字是 `#2D273D`、次文字是 `#6B7085`。成功、危险、警告仍以绿、红、橙表示。
 
 ## 令牌体系
 
 | 层 | 文件 | 内容 | 示例 |
 | --- | --- | --- | --- |
-| 原始刻度 | `packages/ui/src/styles/theme/base/` | 色阶 / 数值 / 圆角 / 字体 / 排版 / 透明度 / 描边 / 间距，主题无关 | `--wot-blue-6`、`--wot-n-16` |
-| 独立品牌 | `packages/ui/src/styles/theme/base/color.scss` | 单独追加品牌紫色与亮色文字令牌，不覆盖原始刻度 | `--wot-brand-6`、`--wot-brand-text-main` |
-| 语义令牌 | `packages/ui/src/styles/theme/light.scss` / `dark.scss` | 亮 / 暗双主题语义别名 | `--wot-primary-6`、`--wot-text-main` |
-| 组件令牌 | `packages/ui/src/components/` | 组件私有变量，回退到语义/原始刻度 | `--wot-button-primary-bg` |
+| 原始刻度 | `packages/core/src/styles/theme/base/` | 色阶 / 数值 / 圆角 / 字体 / 排版 / 透明度 / 描边 / 间距，主题无关 | `--wot-blue-6`、`--wot-n-16` |
+| 独立品牌 | `packages/core/src/styles/theme/base/color.scss` | 单独定义品牌紫色与浅色文字令牌，不覆盖原始刻度 | `--wot-brand-6`、`--wot-brand-text-main` |
+| 语义令牌 | `packages/core/src/styles/theme/light.scss`、`packages/core/src/styles/theme/dark.scss` | 对应浅 / 深色下的界面角色 | `--wot-primary-6`、`--wot-primary-solid`、`--wot-text-main` |
+| 组件令牌 | `packages/primitives/src/` 和各域包 `packages/ui-*/src/` 的组件样式 | 组件变量，回退到语义／原始刻度 | `--wot-button-primary-bg` |
 
 主题入口：`import 'wot-lynx-ui/theme'`。需要自行编译时使用包内发布的 SCSS 源码，见下文；不要将 `wot-lynx-ui/theme/scss` 当作已声明的包导出。
 
 ## 语义色
 
-| 角色 | 亮色令牌 | 亮色值 |
+| 角色 | 令牌 | 用途与默认值 |
 | --- | --- | --- |
-| 主色 | `--wot-primary-1` ~ `--wot-primary-10` / `--wot-primary-main` | 独立品牌紫色阶（6 档 `#755FFE`） |
+| 主色强调 | `--wot-primary-1` ~ `--wot-primary-10` / `--wot-primary-main` | 链接、选中指示、非实心按钮等。常用 `--wot-primary-6`：浅色 `#5F48D9`，深色 `#9A89FF` |
 | 次主题色 | `--wot-primary-secondary` | `#9A89FF` |
-| 危险 | `--wot-danger-main` / `-hover` / `-clicked` / `-disabled` / `-particular` / `-surface` | 红色阶 |
-| 成功 | `--wot-success-main` 等 | 绿色阶 |
-| 警告 | `--wot-warning-main` 等 | 橙色阶 |
-| 文字 | `--wot-text-main` / `-secondary` / `-auxiliary` / `-disabled` / `-placeholder` | 主文字 `#2D273D`、次文字 `#979797`；其余保留 coolgrey 阶 |
-| 图标 | `--wot-icon-main` 等（同文字阶梯） | 主 / 次图标跟随品牌文字色，其余保留 coolgrey 阶 |
-| 边框 | `--wot-border-extra-strong` / `-strong` / `-main` / `-light` / `-white` / `-zero` | coolgrey 阶 |
-| 填充 | `--wot-filled-extra-strong` / `-strong` / `-content` / `-bottom` / `-oppo` / `-zero` | coolgrey 阶 |
-| 分割线 | `--wot-divider-main` / `-light` / `-strong` | 黑色透明度阶 |
-| 反馈 | `--wot-feedback-hover` / `-active` / `-accent` | hover / active 为黑色透明度阶，accent 为品牌紫色透明色 |
+| 危险、成功、警告 | `--wot-danger-main`、`--wot-success-main`、`--wot-warning-main`，各有 `-hover`、`-clicked`、`-disabled`、`-particular`、`-surface` | 红、绿、橙色阶；`-main` 用于强调前景，`-surface` 用于浅填充或深色衬底 |
+| 实心底色 | `--wot-primary-solid`、`--wot-success-solid`、`--wot-warning-solid`、`--wot-danger-solid`，各有对应的 `-solid-clicked` | 用在承载白字的实心背景上；深色模式不直接拿较浅的强调色当白字底色 |
+| 文字 | `--wot-text-main`、`--wot-text-secondary`、`--wot-text-auxiliary`、`--wot-text-disabled`、`--wot-text-placeholder`、`--wot-text-white` | 浅色主文字 `#2D273D`、次文字 `#6B7085`；深色走适合深底的浅灰阶 |
+| 图标 | `--wot-icon-main` 等 | 图标主、次色与主、次文字语义对应 |
+| 边框与分割线 | `--wot-border-main`、`--wot-divider-main` 等 | 随浅、深色改变的层级线条 |
+| 填充 | `--wot-filled-bottom`、`--wot-filled-oppo`、`--wot-filled-content` 等 | 分别用于页面底、卡片／弹层表面、内容填充等 |
+| 反馈 | `--wot-feedback-hover`、`--wot-feedback-active`、`--wot-feedback-accent` | 悬停、按下与强调反馈 |
 
 ## 原始刻度
 
@@ -77,39 +75,32 @@ wot-lynx-ui 保留 **wot-ui 2.3.2 的设计令牌命名与度量体系**（`--wo
 </template>
 ```
 
-`WdConfigProvider` 给根 view 挂 `wot-theme-light` / `wot-theme-dark` 类切换语义令牌；暗色主色采用较亮的品牌档位（`#9A89FF`），主 / 次文字切换为适合深色背景的浅色 coolgrey，不把亮色主文字 `#2D273D` 直接用于暗色背景。`position: fixed` 弹层被 Lynx 提升到页面根节点后会脱离该子树，由 `.wd-root-portal` 容器镜像同名变量保持亮暗一致。
+`WdConfigProvider` 给根 view 挂 `wot-theme-light` 或 `wot-theme-dark`，未显式指定的嵌套 Provider 会继承外层配置。暗色主题保留较浅的品牌强调色；实心白字背景单独使用 `*-solid`，不随强调色一起提亮。使用 `WdRootPortal` 的固定弹层会在容器上携带自己的有效主题类和自定义变量，不依赖外层页面的主题。
+
+文档站的外观开关只控制文档本身；预览画布有独立的亮暗开关，便于交叉检查。
 
 ## 自定义主题变量
 
 ```vue
 <template>
-  <WdConfigProvider :theme-vars="{ primary6: '#7232dd' }">
+  <WdConfigProvider :theme-vars="{
+    primary6: '#623DC7',
+    primarySolid: '#5C3ACB',
+    primarySolidClicked: '#4B2BAF'
+  }">
     <App />
   </WdConfigProvider>
 </template>
 ```
 
-`themeVars` 的键为驼峰形式，内部经 `mapThemeVarsToCSSVars` 转换为 `--wot-<kebab-case>` CSS 变量（键集合见 [theme-vars.ts](<../../packages/ui/src/composables/theme-vars.ts>)）。
+`themeVars` 用驼峰键：`primary6` 映射为 `--wot-primary-6`，不要传 `var(--wot-primary-6)`。`primary6` 调整主色强调，`primarySolid` / `primarySolidClicked` 分别调整实心白字控件的普通和按下底色。浅色主题在同一 Provider 上默认将普通实心主色指向 `primary6`，所以只覆盖 `primary6` 也可能改变实心底；深色主题默认将二者分开。要让两种主题都使用指定的强调色和实心底色，像上例一样分别覆盖，也可以在样式表同一主题节点上直接设置 `--wot-primary-6` 与 `--wot-primary-solid`。只定制某一个组件时，可以覆盖它自己的令牌。自定义颜色时请分别检查亮、暗主题下的文字对比度。支持的键见 `packages/core/src/composables/global-config.ts` 与 `packages/core/src/composables/theme-vars.ts`。
 
-这些变量**不是**通过 `:style` 对象通道下发的：Lynx 的 `SET_STYLE` 逐属性写入会丢弃
-`--custom-property`（浏览器 CSSOM 与测试环境 jsdom 同语义）。组件把变量拼成声明串写入
-根节点的 `style` 属性（`style="--wot-primary-6:#FF8800;"`），普通 `customStyle` 仍走
-对象语法，两者按「变量键 / 普通键」分工；变量撤回时补空声明（`--k:;`）覆盖旧值。
-该行为已在真实 Lynx Web 预览中实测（`getComputedStyle(...).getPropertyValue()` 返回覆盖值）。
+`ConfigProvider` 和 `RootPortal` 将主题变量和普通自定义样式合并到各自根节点的对象式 `:style`，撤回覆盖时显式复位旧键；不依赖浏览器 DOM 或额外的字符串属性通道。消费端应按[快速开始](./quick-start.md)启用 `enableCSSInlineVariables` 和 `enableCSSInheritance`。自定义变量在具体的 Lynx 宿主／引擎版本上仍需要验收；文档站的 DOM 预览不能替代 Android/iOS 真机。
 
-单元测试环境不解析 CSS 变量，断言请直接读取 `style` 属性字符串；纯原生渲染宿主
-（无 `document`）跳过属性写入，此时仅 `wot-theme-*` 类令牌生效。详见
-[differences.md](./differences.md#主题变量与内联样式通道已实测)。消费者可以选择其他主色，上例的 `#7232dd` 是自定义覆盖，不是库的默认品牌色。直接覆盖语义令牌时使用对象绑定，例如 `:theme-vars="{ primary6: '#755FFE', primarySecondary: '#9A89FF', textMain: '#2D273D', textSecondary: '#979797' }"`。
+## 设计参考与本项目契约
 
-## 对照范围与品牌例外
-
-运行时 props 对照使用官方 2.3.2 的 101 个顶层组件目录（含空占位）与 5 个内部模块，共 1,402 个 prop 契约（`test/fixtures/wot-ui-2.3.2-props.json`）；当前没有未豁免的运行时差异，另有 6 个本地扩展组件（不对应官方目录）。props 例外为 `customStyle` 接受字符串和对象，以及 `WdCircle.color` 默认 `#1C64FD` → `#755FFE` 的品牌调整。视觉默认值另外采用胶囊按钮与圆形日历选中态（见上文），不改写通用圆角刻度，现有主题变量与显式形状配置仍可覆盖。TypeScript 泛型 / 别名 / 联合类型不由该运行时守卫验证，这也不是全量测试通过或视觉完全一致的声明。
+WOT-UI 仅作设计和交互参考，不是运行时依赖或强制 API 兼容目标。组件能力和默认值以本项目源码、API 文档和本地运行时契约为准；版本差异与验证边界见 [ADR-024](../adr/024-native-owned-contracts.md)。
 
 ## SCSS 深度定制
 
-组件库同时发布 SCSS 源码（`packages/ui/src/**/*.scss`），需要深度定制的使用者可以自行编译：
-
-```bash
-# 组件库仓库内
-node scripts/build-css.mjs
-```
+一般业务直接引入 `wot-lynx-ui/theme` 并覆盖 `--wot-*` 即可。仓库的主题 SCSS 位于 `packages/core/src/styles/theme/`，基础件和业务样式随各自包发布。维护者可在仓库根运行 `pnpm build:css`；`wot-lynx-ui/theme/scss` 不是公开导出。

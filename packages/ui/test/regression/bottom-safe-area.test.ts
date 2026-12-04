@@ -443,7 +443,13 @@ describe('bottom component layout and lifecycle contracts', () => {
     const round = rule('wd-tabbar', '.wd-tabbar--round')
     for (const property of ['margin-left', 'margin-right', 'border-radius', 'box-shadow']) expect(round[property]).toContain('--wot-tabbar-round-')
     expect(rule('wd-tabbar', '.wd-tabbar.is-fixed')).toMatchObject({ position: 'fixed', left: '0', right: '0', bottom: '0' })
-    expect(rule('wd-submit-bar', '.wd-submit-bar')).toMatchObject({ display: 'flex', 'flex-direction': 'row', padding: '8px 16px', width: '100%' })
+    expect(rule('wd-submit-bar', '.wd-submit-bar')).toMatchObject({
+      display: 'flex', 'flex-direction': 'row', width: '100%',
+      'padding-top': 'var(--wot-padding-tight, var(--wot-n-8, 8px))',
+      'padding-bottom': 'var(--wot-padding-tight, var(--wot-n-8, 8px))',
+      'padding-left': 'var(--wot-padding-extra-loose, var(--wot-n-16, 16px))',
+      'padding-right': 'var(--wot-padding-extra-loose, var(--wot-n-16, 16px))'
+    })
     expect(rule('wd-gap', '.wd-gap')).toMatchObject({ display: 'flex', 'flex-direction': 'column' })
     expect(rule('wd-floating-panel', '.wd-floating-panel')).toMatchObject({ position: 'fixed', bottom: '0', left: '0', right: '0', display: 'flex', 'flex-direction': 'column', 'box-sizing': 'border-box' })
     expect(rule('wd-floating-panel', '.wd-floating-panel__content')).toMatchObject({ flex: '1', 'min-height': '0', 'min-width': '0' })

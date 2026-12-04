@@ -19,23 +19,23 @@ $tag-input-width: var(--wot-tag-input-width, $n-64) !default;
 // 主色浅色背景
 $tag-primary-light-bg: var(--wot-tag-primary-light-bg, $primary-1) !default;
 // 主色背景
-$tag-primary-bg: var(--wot-tag-primary-bg, $primary-6) !default;
+$tag-primary-bg: var(--wot-tag-primary-bg, $primary-solid) !default;
 // 主色文字颜色
 $tag-primary-color: var(--wot-tag-primary-color, $primary-6) !default;
 // 成功色背景
-$tag-success-bg: var(--wot-tag-success-bg, $success-main) !default;
+$tag-success-bg: var(--wot-tag-success-bg, $success-solid) !default;
 // 成功色浅色背景
 $tag-success-light-bg: var(--wot-tag-success-light-bg, $success-surface) !default;
 // 成功色文字颜色
 $tag-success-color: var(--wot-tag-success-color, $success-main) !default;
 // 警告色背景
-$tag-warning-bg: var(--wot-tag-warning-bg, $warning-main) !default;
+$tag-warning-bg: var(--wot-tag-warning-bg, $warning-solid) !default;
 // 警告色浅色背景
 $tag-warning-light-bg: var(--wot-tag-warning-light-bg, $warning-surface) !default;
 // 警告色文字颜色
 $tag-warning-color: var(--wot-tag-warning-color, $warning-main) !default;
 // 危险色背景
-$tag-danger-bg: var(--wot-tag-danger-bg, $danger-main) !default;
+$tag-danger-bg: var(--wot-tag-danger-bg, $danger-solid) !default;
 // 危险色浅色背景
 $tag-danger-light-bg: var(--wot-tag-danger-light-bg, $danger-surface) !default;
 // 危险色文字颜色

@@ -21,11 +21,11 @@ $step-circle-border-radius: var(--wot-step-circle-border-radius, $radius-full) !
 // 等待 (wait) 状态下圆形指示器的背景色
 $step-circle-bg: var(--wot-step-circle-bg, $filled-strong) !default;
 // 进行中 (process) 状态下圆形指示器的背景色
-$step-process-bg: var(--wot-step-process-bg, $primary-6) !default;
+$step-process-bg: var(--wot-step-process-bg, $primary-solid) !default;
 // 已完成 (finished) 状态下圆形指示器的背景色
 $step-finished-bg: var(--wot-step-finished-bg, $primary-1) !default;
 // 错误 (error) 状态下圆形指示器的背景色
-$step-error-bg: var(--wot-step-error-bg, $danger-main) !default;
+$step-error-bg: var(--wot-step-error-bg, $danger-solid) !default;
 
 // 指示器文本（数字/对齐） (Indicator Text)
 // 圆形指示器内部文本的字号

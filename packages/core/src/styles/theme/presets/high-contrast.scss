@@ -31,7 +31,17 @@
   --wot-success-main: #006600;
 
   /* 警告色对比度增强 */
-  --wot-warning-main: #cc6600;
+  --wot-warning-main: #a94605;
+
+  /* 在预设自身重声明别名，避免继承父主题已经计算好的默认实心色。 */
+  --wot-primary-solid: var(--wot-primary-6);
+  --wot-primary-solid-clicked: #002699;
+  --wot-success-solid: var(--wot-success-main);
+  --wot-success-solid-clicked: #004d00;
+  --wot-warning-solid: var(--wot-warning-main);
+  --wot-warning-solid-clicked: #813604;
+  --wot-danger-solid: var(--wot-danger-main);
+  --wot-danger-solid-clicked: #990000;
 }
 
 /** 预设类名（可单独编译，见 brand-a.scss 同款说明） */

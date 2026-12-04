@@ -3,9 +3,9 @@
 @use 'styles/mixin/mixin.scss' as *;
 
 // 主类型背景色
-$button-primary-bg: var(--wot-button-primary-bg, $primary-6) !default;
+$button-primary-bg: var(--wot-button-primary-bg, $primary-solid) !default;
 // 主类型背景激活色
-$button-primary-bg-active: var(--wot-button-primary-bg-active, $primary-7) !default;
+$button-primary-bg-active: var(--wot-button-primary-bg-active, $primary-solid-clicked) !default;
 // 主类型文本色
 $button-primary-color: var(--wot-button-primary-color, $primary-6) !default;
 // 主类型文本激活色
@@ -23,9 +23,9 @@ $button-primary-soft-bg: var(--wot-button-primary-soft-bg, $primary-1) !default;
 // 主类型 soft 背景激活色
 $button-primary-soft-bg-active: var(--wot-button-primary-soft-bg-active, $primary-2) !default;
 // 成功类型背景色
-$button-success-bg: var(--wot-button-success-bg, $success-main) !default;
+$button-success-bg: var(--wot-button-success-bg, $success-solid) !default;
 // 成功类型背景激活色
-$button-success-bg-active: var(--wot-button-success-bg-active, $success-clicked) !default;
+$button-success-bg-active: var(--wot-button-success-bg-active, $success-solid-clicked) !default;
 // 成功类型文本色
 $button-success-color: var(--wot-button-success-color, $success-main) !default;
 // 成功类型文本激活色
@@ -43,9 +43,9 @@ $button-success-soft-bg: var(--wot-button-success-soft-bg, $success-surface) !de
 // 成功类型 soft 背景激活色
 $button-success-soft-bg-active: var(--wot-button-success-soft-bg-active, $success-particular) !default;
 // 危险类型背景色
-$button-danger-bg: var(--wot-button-danger-bg, $danger-main) !default;
+$button-danger-bg: var(--wot-button-danger-bg, $danger-solid) !default;
 // 危险类型背景激活色
-$button-danger-bg-active: var(--wot-button-danger-bg-active, $danger-clicked) !default;
+$button-danger-bg-active: var(--wot-button-danger-bg-active, $danger-solid-clicked) !default;
 // 危险类型文本色
 $button-danger-color: var(--wot-button-danger-color, $danger-main) !default;
 // 危险类型文本激活色
@@ -63,9 +63,9 @@ $button-danger-soft-bg: var(--wot-button-danger-soft-bg, $danger-surface) !defau
 // 危险类型 soft 背景激活色
 $button-danger-soft-bg-active: var(--wot-button-danger-soft-bg-active, $danger-particular) !default;
 // 警告类型背景色
-$button-warning-bg: var(--wot-button-warning-bg, $warning-main) !default;
+$button-warning-bg: var(--wot-button-warning-bg, $warning-solid) !default;
 // 警告类型背景激活色
-$button-warning-bg-active: var(--wot-button-warning-bg-active, $warning-clicked) !default;
+$button-warning-bg-active: var(--wot-button-warning-bg-active, $warning-solid-clicked) !default;
 // 警告类型文本色
 $button-warning-color: var(--wot-button-warning-color, $warning-main) !default;
 // 警告类型文本激活色
@@ -305,7 +305,7 @@ $button-variants: (
   }
 
   @include e(content) {
-    transition: transform 120ms ease-out;
+    transition: transform $motion-fast $easing-standard;
     display: flex;
     flex-direction: row;
     justify-content: center;

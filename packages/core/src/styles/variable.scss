@@ -387,42 +387,52 @@ $primary-2: var(--wot-primary-2, $brand-2) !default; // 主色色阶 2
 $primary-3: var(--wot-primary-3, $brand-3) !default; // 主色色阶 3
 $primary-4: var(--wot-primary-4, $brand-4) !default; // 主色色阶 4
 $primary-5: var(--wot-primary-5, $brand-5) !default; // 次主题色
-$primary-6: var(--wot-primary-6, $brand-6) !default; // 主主题色
-$primary-7: var(--wot-primary-7, $brand-7) !default; // 主色色阶 7
+$primary-6: var(--wot-primary-6, $brand-7) !default; // 主主题色
+$primary-7: var(--wot-primary-7, $brand-8) !default; // 主色色阶 7
 $primary-8: var(--wot-primary-8, $brand-8) !default; // 主色色阶 8
 $primary-9: var(--wot-primary-9, $brand-9) !default; // 主色色阶 9
 $primary-10: var(--wot-primary-10, $brand-10) !default; // 主色色阶 10
 
 /* 危险色系列 */
-$danger-clicked: var(--wot-danger-clicked, $red-7) !default; // 危险色点击态
+$danger-clicked: var(--wot-danger-clicked, $red-8) !default; // 危险色点击态
 $danger-disabled: var(--wot-danger-disabled, $red-3) !default; // 危险色禁用态
 $danger-hover: var(--wot-danger-hover, $red-5) !default; // 危险色悬浮态
-$danger-main: var(--wot-danger-main, $red-6) !default; // 危险色默认
+$danger-main: var(--wot-danger-main, $red-7) !default; // 危险色默认
 $danger-particular: var(--wot-danger-particular, $red-2) !default; // 危险色强调
 $danger-surface: var(--wot-danger-surface, $red-1) !default; // 危险色表层
 
 /* 成功色系列 */
-$success-clicked: var(--wot-success-clicked, $green-7) !default; // 成功色点击态
+$success-clicked: var(--wot-success-clicked, $green-9) !default; // 成功色点击态
 $success-disabled: var(--wot-success-disabled, $green-3) !default; // 成功色禁用态
 $success-hover: var(--wot-success-hover, $green-5) !default; // 成功色悬浮态
-$success-main: var(--wot-success-main, $green-6) !default; // 成功色默认
+$success-main: var(--wot-success-main, $green-8) !default; // 成功色默认
 $success-particular: var(--wot-success-particular, $green-2) !default; // 成功色强调
 $success-surface: var(--wot-success-surface, $green-1) !default; // 成功色表层
 
 /* 警告色系列 */
-$warning-clicked: var(--wot-warning-clicked, $orange-7) !default; // 警告色点击态
+$warning-clicked: var(--wot-warning-clicked, $orange-9) !default; // 警告色点击态
 $warning-disabled: var(--wot-warning-disabled, $orange-3) !default; // 警告色禁用态
 $warning-hover: var(--wot-warning-hover, $orange-5) !default; // 警告色悬浮态
-$warning-main: var(--wot-warning-main, $orange-6) !default; // 警告色默认
+$warning-main: var(--wot-warning-main, $orange-8) !default; // 警告色默认
 $warning-particular: var(--wot-warning-particular, $orange-2) !default; // 警告色强调
 $warning-surface: var(--wot-warning-surface, $orange-1) !default; // 警告色表层
+
+/* 实心语义底：给白字/白图标使用；强调文字仍消费 primary-6 / *-main。 */
+$primary-solid: var(--wot-primary-solid, $primary-6) !default;
+$primary-solid-clicked: var(--wot-primary-solid-clicked, $primary-7) !default;
+$success-solid: var(--wot-success-solid, $success-main) !default;
+$success-solid-clicked: var(--wot-success-solid-clicked, $success-clicked) !default;
+$warning-solid: var(--wot-warning-solid, $warning-main) !default;
+$warning-solid-clicked: var(--wot-warning-solid-clicked, $warning-clicked) !default;
+$danger-solid: var(--wot-danger-solid, $danger-main) !default;
+$danger-solid-clicked: var(--wot-danger-solid-clicked, $danger-clicked) !default;
 
 /* 文字色系列 */
 $text-main: var(--wot-text-main, var(--wot-brand-text-main, #2D273DFF)) !default; // 主要文字颜色
 $text-secondary: var(--wot-text-secondary, var(--wot-brand-text-secondary, #6B7085FF)) !default; // 次要文字颜色
-$text-auxiliary: var(--wot-text-auxiliary, $coolgrey-6) !default; // 辅助文字颜色
+$text-auxiliary: var(--wot-text-auxiliary, $coolgrey-7) !default; // 辅助文字颜色
 $text-disabled: var(--wot-text-disabled, $coolgrey-4) !default; // 禁用文字颜色
-$text-placeholder: var(--wot-text-placeholder, $coolgrey-5) !default; // 占位文字颜色
+$text-placeholder: var(--wot-text-placeholder, $coolgrey-7) !default; // 占位文字颜色
 $text-white: var(--wot-text-white, $base-white) !default; // 白色文字颜色
 
 /* 图标色系列 */

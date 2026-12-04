@@ -132,6 +132,7 @@ const PURE_TESTS = [
   'test/unit/code128.test.ts',
   'test/unit/codemod.test.ts',
   'test/unit/conditional-worklet-refs.test.ts',
+  'test/unit/design-audit.test.ts',
   'test/unit/docs-demo-registry.test.ts',
   'test/unit/format-date.test.ts',
   'test/unit/generated-css-device-guards.test.ts',

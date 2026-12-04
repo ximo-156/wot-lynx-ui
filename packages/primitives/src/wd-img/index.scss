@@ -90,6 +90,8 @@ $img-error-icon-size: var(--wot-img-error-icon-size, $n-32) !default;
 }
 
 // 库内原生预览遮罩（宿主未提供系统预览能力时的降级路径）。
+$img-preview-bg: var(--wot-img-preview-bg, rgba(0, 0, 0, 0.9)) !default;
+
 // position:fixed 由 Lynx 引擎提升到页面根节点，不受父级裁剪影响。
 @include b(img) {
   @include e(preview) {
@@ -101,7 +103,9 @@ $img-error-icon-size: var(--wot-img-error-icon-size, $n-32) !default;
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: rgba(0, 0, 0, 0.9);
+    // 局部变量保留原生序列化后仍需要的遮罩回退值。
+    --wot-img-resolved-preview-bg: #{$img-preview-bg};
+    background-color: var(--wot-img-resolved-preview-bg);
   }
 
   @include edeep(preview-image) {

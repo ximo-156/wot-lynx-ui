@@ -4,11 +4,10 @@
 @include b(share-sheet) {
   display: flex;
   flex-direction: column;
-  // 令牌引用必须是本库真实语义键：--wot-bg-color / --wot-n-* 均不存在，
-  // var() 链整体解析失败会让整条声明按 invalid 丢弃（分割线/背景静默消失）
   background: var(--wot-filled-oppo, $filled-oppo);
-  border-radius: 16px 16px 0 0;
-  padding: 16px 0 0;
+  border-top-left-radius: $radius-super-large;
+  border-top-right-radius: $radius-super-large;
+  padding-top: $padding-extra-loose;
 
   @include e(title) {
     display: flex;
@@ -17,8 +16,8 @@
     padding: 0 $padding-extra-loose $padding-extra-loose;
 
     &-text {
-      font-size: 16px;
-      font-weight: 500;
+      font-size: $typography-body-size-extra-large;
+      font-weight: $font-weight-500;
       color: var(--wot-text-main, $text-main);
     }
   }
@@ -50,18 +49,18 @@
       height: 48px;
       border-radius: 50%;
       background: var(--wot-filled-content, $filled-content);
-      margin-bottom: 8px;
+      margin-bottom: $spacing-tight;
     }
 
     &-name {
-      font-size: 12px;
+      font-size: $typography-label-size-main;
       color: var(--wot-text-main, $text-main);
       text-align: center;
     }
   }
 
   @include e(icon) {
-    font-size: 24px;
+    font-size: $n-24;
     color: var(--wot-text-main, $text-main);
   }
 
@@ -73,7 +72,7 @@
     border-top: 1px solid var(--wot-border-light, $border-light);
 
     &-text {
-      font-size: 16px;
+      font-size: $typography-body-size-extra-large;
       color: var(--wot-text-main, $text-main);
     }
   }

@@ -52,8 +52,8 @@ const emit = defineEmits<{
 }
 
 .checklist__box--on {
-  background: var(--wot-primary-6);
-  border-color: var(--wot-primary-6);
+  background: var(--wot-primary-solid);
+  border-color: var(--wot-primary-solid);
 }
 
 .checklist__box-tick {

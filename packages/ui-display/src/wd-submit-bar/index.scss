@@ -11,10 +11,10 @@ $submit-bar-button-min-width: var(--wot-submit-bar-button-min-width, 100px) !def
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 8px 16px;
-  // 令牌引用必须是本库真实语义键：--wot-bg-color / --wot-border-color /
-  // --wot-n-* / --wot-danger 均不存在，var() 链整体解析失败会让整条声明
-  // 按 invalid 丢弃（分割线/底色静默消失）
+  padding-top: $padding-tight;
+  padding-right: $padding-extra-loose;
+  padding-bottom: $padding-tight;
+  padding-left: $padding-extra-loose;
   background: var(--wot-filled-oppo, $filled-oppo);
   border-top: 1px solid var(--wot-border-light, $border-light);
 
@@ -29,7 +29,7 @@ $submit-bar-button-min-width: var(--wot-submit-bar-button-min-width, 100px) !def
     margin-bottom: $spacing-ultra-tight;
 
     &-text {
-      font-size: 12px;
+      font-size: $typography-label-size-main;
       color: var(--wot-text-secondary, $text-secondary);
     }
   }
@@ -41,17 +41,17 @@ $submit-bar-button-min-width: var(--wot-submit-bar-button-min-width, 100px) !def
 
     &-prefix {
       color: var(--wot-danger-main, $danger-main);
-      font-weight: 500;
+      font-weight: $font-weight-500;
     }
 
     &-integer {
       color: var(--wot-danger-main, $danger-main);
-      font-weight: 600;
+      font-weight: $font-weight-medium;
     }
 
     &-decimal {
       color: var(--wot-danger-main, $danger-main);
-      font-weight: 500;
+      font-weight: $font-weight-500;
     }
 
     &-suffix {

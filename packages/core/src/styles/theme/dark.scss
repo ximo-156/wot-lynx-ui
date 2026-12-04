@@ -39,6 +39,16 @@
   --wot-warning-disabled: var(--wot-orange-8);
   --wot-warning-particular: var(--wot-orange-9);
   --wot-warning-surface: var(--wot-orange-10);
+  /* 实心底保留彩色底 + 白字，独立于暗色下提亮的强调文字色。
+     采用白字 ≥4.5:1 的档位；按压进一步加深，不翻转成深色前景。 */
+  --wot-primary-solid: var(--wot-brand-7);
+  --wot-primary-solid-clicked: var(--wot-brand-8);
+  --wot-success-solid: var(--wot-green-8);
+  --wot-success-solid-clicked: var(--wot-green-9);
+  --wot-warning-solid: var(--wot-orange-8);
+  --wot-warning-solid-clicked: var(--wot-orange-9);
+  --wot-danger-solid: var(--wot-red-7);
+  --wot-danger-solid-clicked: var(--wot-red-8);
   /* 中性色 */
   /* 文字 */
   --wot-text-main: var(--wot-coolgrey-1);
@@ -109,13 +119,6 @@
   --wot-bg-color-disabled: var(--wot-filled-strong);
   --wot-border-color: var(--wot-border-main);
   --wot-border-color-light: var(--wot-border-light);
-  /* 主色底上的前景色：暗色下保持白字（2026-11-06 用户确认，勿再「修」）。
-     暗色主色阶梯是「提亮」取向（primary-6=brand-5、success/danger/warning-main
-     取 -5 档），白字压在这些浅色底上约 1.9–2.8:1——这是**有意的设计选择**：
-     用户要「彩色底 + 白字」的统一观感（亮色亦然），接受该对比度。
-     2026-11-05 曾把这批组件前景令牌翻成 coolgrey-10 深色墨以满足 WCAG AA，
-     已按用户要求撤销；若哪天要两者兼得，正确做法是把暗色实心底整体下沉一档
-     （如 dark.scss 的 primary-6 改指 brand-7），而不是翻前景色。 */
   /* 分类色 */
   /* 黄色 */
   --wot-classifyapplication-yellow-background: var(--wot-yellow-10);

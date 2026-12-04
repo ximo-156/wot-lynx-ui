@@ -9,9 +9,9 @@ $index-bar-index-font-weight: var(--wot-index-bar-index-font-weight, $font-weigh
 $index-bar-index-color: var(--wot-index-bar-index-color, $text-auxiliary) !default; // 索引项文字颜色
 $index-bar-index-border-radius: var(--wot-index-bar-index-border-radius, $radius-full) !default; // 索引项圆角
 $index-bar-index-color-active: var(--wot-index-bar-index-color-active, $text-white) !default; // 激活索引项文字颜色
-$index-bar-index-bg-active: var(--wot-index-bar-index-bg-active, $primary-6) !default; // 激活索引项背景色
+$index-bar-index-bg-active: var(--wot-index-bar-index-bg-active, $primary-solid) !default; // 激活索引项背景色
 $index-bar-current-index-size: var(--wot-index-bar-current-index-size, $n-56) !default; // 当前索引提示尺寸
-$index-bar-current-index-bg: var(--wot-index-bar-current-index-bg, $primary-6) !default; // 当前索引提示背景色
+$index-bar-current-index-bg: var(--wot-index-bar-current-index-bg, $primary-solid) !default; // 当前索引提示背景色
 $index-bar-current-index-color: var(--wot-index-bar-current-index-color, $text-white) !default; // 当前索引提示文字颜色
 $index-bar-current-index-font-size: var(--wot-index-bar-current-index-font-size, $typography-title-size-extra-large) !default; // 当前索引提示文字字号
 $index-bar-current-index-z-index: var(--wot-index-bar-current-index-z-index, 10) !default; // 当前索引提示层级

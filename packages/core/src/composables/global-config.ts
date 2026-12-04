@@ -28,7 +28,7 @@ export interface ButtonConfig {
   size?: ButtonSize
   variant?: ButtonVariant
   type?: ButtonType
-  /** 默认 true（胶囊形）；设置 false 可保留普通圆角。 */
+  /** 默认 false（普通圆角）；设置 true 使用胶囊形。 */
   round?: boolean
 }
 
@@ -44,8 +44,20 @@ export interface TagConfig {
  * 由 ConfigProvider 映射为 `--wot-<kebab-case>` 内联变量下发。
  * 完整键集合见 ./theme-vars（与 wot-ui 的 theme-vars 生成物一致）。
  */
-export type { ConfigProviderThemeVars } from './theme-vars'
-import type { ConfigProviderThemeVars } from './theme-vars'
+import type { ConfigProviderThemeVars as BaseThemeVars } from './theme-vars'
+
+/** 本项目新增的语义底色，不手改历史生成的变量清单。 */
+export type ConfigProviderThemeVars = BaseThemeVars & {
+  primarySolid?: string
+  primarySolidClicked?: string
+  successSolid?: string
+  successSolidClicked?: string
+  warningSolid?: string
+  warningSolidClicked?: string
+  dangerSolid?: string
+  dangerSolidClicked?: string
+  calendarViewBgActive?: string
+}
 
 /** 全局配置 */
 export interface GlobalConfig {

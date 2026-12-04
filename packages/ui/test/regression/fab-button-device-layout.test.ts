@@ -163,7 +163,7 @@ describe('Button explicit native content and geometry', () => {
   })
 })
 
-const foregrounds = { primary: PRIMARY_COLOR, success: GREEN[6], warning: ORANGE[6], danger: RED[6], info: THEME_TEXT_COLOR.light }
+const foregrounds = { primary: PRIMARY_COLOR, success: GREEN[8], warning: ORANGE[8], danger: RED[7], info: THEME_TEXT_COLOR.light }
 describe('Button native icon/loading foreground contract', () => {
   for (const variant of ['base', 'plain', 'dashed', 'soft', 'subtle', 'text']) {
     for (const [type, nonSolidColor] of Object.entries(foregrounds)) {

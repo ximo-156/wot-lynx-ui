@@ -50,6 +50,15 @@
   --wot-warning-disabled: var(--wot-orange-3);
   --wot-warning-particular: var(--wot-orange-2);
   --wot-warning-surface: var(--wot-orange-1);
+  /* 白字实心底与强调文字分开；亮色默认沿用语义主色，保留覆盖入口。 */
+  --wot-primary-solid: var(--wot-primary-6);
+  --wot-primary-solid-clicked: var(--wot-primary-7);
+  --wot-success-solid: var(--wot-success-main);
+  --wot-success-solid-clicked: var(--wot-success-clicked);
+  --wot-warning-solid: var(--wot-warning-main);
+  --wot-warning-solid-clicked: var(--wot-warning-clicked);
+  --wot-danger-solid: var(--wot-danger-main);
+  --wot-danger-solid-clicked: var(--wot-danger-clicked);
   /* 文字 */
   --wot-text-main: var(--wot-brand-text-main);
   /* 次文字：原 #979797 对白底仅 2.92:1（AA 要求 4.5:1），取 brand-text-secondary

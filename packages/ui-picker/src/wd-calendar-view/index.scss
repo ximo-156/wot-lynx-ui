@@ -29,7 +29,8 @@ $calendar-view-day-size-with-info: var(--wot-calendar-view-day-size-with-info, $
 $calendar-view-month-width: var(--wot-calendar-view-month-width, $n-60) !default; // 月份单元宽度
 $calendar-view-month-height: var(--wot-calendar-view-month-height, $n-60) !default; // 月份单元高度
 $calendar-view-month-font-weight: var(--wot-calendar-view-month-font-weight, $font-weight-medium) !default; // 月份单元字重
-$calendar-view-color-active: var(--wot-calendar-view-color-active, $primary-6) !default; // 激活态颜色
+$calendar-view-color-active: var(--wot-calendar-view-color-active, $primary-6) !default; // 激活态文字颜色
+$calendar-view-bg-active: var(--wot-calendar-view-bg-active, var(--wot-calendar-view-color-active, $primary-solid)) !default; // 白字高亮底，兼容旧 color-active 覆盖
 $calendar-view-color-selected: var(--wot-calendar-view-color-selected, $text-white) !default; // 选中态文字颜色
 $calendar-view-color-disabled: var(--wot-calendar-view-color-disabled, $text-disabled) !default; // 禁用态文字颜色
 $calendar-view-range-bg: var(--wot-calendar-view-range-bg, $primary-2) !default; // 区间态背景色
