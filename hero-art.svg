@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="570" viewBox="0 0 620 570" fill="none">
+  <defs>
+    <linearGradient id="screen" x1="344" y1="80" x2="344" y2="500" gradientUnits="userSpaceOnUse"><stop stop-color="#FCFBFF"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="button" x1="249" y1="241" x2="449" y2="272" gradientUnits="userSpaceOnUse"><stop stop-color="#7B6CEE"/><stop offset="1" stop-color="#5E50D4"/></linearGradient>
+    <linearGradient id="halo" x1="104" y1="81" x2="490" y2="492" gradientUnits="userSpaceOnUse"><stop stop-color="#B8AEFF" stop-opacity=".26"/><stop offset="1" stop-color="#C6E1FF" stop-opacity=".08"/></linearGradient>
+    <filter id="shadow" x="161" y="22" width="384" height="540" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feGaussianBlur in="BackgroundImageFix" stdDeviation="14"/><feComposite in2="SourceAlpha" operator="in" result="effect1_backgroundBlur"/><feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/><feOffset dy="15"/><feGaussianBlur stdDeviation="17"/><feComposite in2="hardAlpha" operator="out"/><feColorMatrix values="0 0 0 0 .18 0 0 0 0 .14 0 0 0 0 .4 0 0 0 .18 0"/><feBlend in2="effect1_backgroundBlur" result="effect2_dropShadow"/><feBlend in="SourceGraphic" in2="effect2_dropShadow" result="shape"/></filter>
+    <filter id="float" x="-30%" y="-60%" width="160%" height="240%" color-interpolation-filters="sRGB"><feDropShadow dy="8" stdDeviation="9" flood-color="#39306F" flood-opacity=".15"/></filter>
+  </defs>
+  <ellipse cx="330" cy="292" rx="250" ry="223" fill="url(#halo)"/>
+  <ellipse cx="332" cy="294" rx="250" ry="183" stroke="#9588ED" stroke-opacity=".13" transform="rotate(-24 332 294)"/>
+  <ellipse cx="330" cy="292" rx="216" ry="250" stroke="#9588ED" stroke-opacity=".1" transform="rotate(31 330 292)"/>
+
+  <g filter="url(#shadow)" transform="rotate(-3 351 280)">
+    <rect x="207" y="46" width="264" height="486" rx="42" fill="#29273D"/>
+    <rect x="214" y="53" width="250" height="472" rx="36" fill="#fff"/>
+    <rect x="226" y="65" width="226" height="448" rx="27" fill="url(#screen)"/>
+    <rect x="314" y="58" width="72" height="17" rx="9" fill="#29273D"/>
+    <text x="240" y="86" fill="#2C2A3D" font-family="Inter,Arial,sans-serif" font-size="8" font-weight="700">9:41</text>
+    <text x="416" y="86" fill="#514E64" font-family="Arial,sans-serif" font-size="8">●●●  ▰</text>
+    <path d="M245 106l-5 5 5 5" stroke="#7465DC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="306" y="115" fill="#323044" font-family="Arial,sans-serif" font-size="11" font-weight="650">组件体验</text>
+    <circle cx="430" cy="110" r="1.5" fill="#A39FB3"/><circle cx="437" cy="110" r="1.5" fill="#A39FB3"/><circle cx="444" cy="110" r="1.5" fill="#A39FB3"/>
+    <rect x="239" y="135" width="199" height="171" rx="19" fill="#F7F5FF"/>
+    <text x="255" y="159" fill="#8275D7" font-family="Arial,sans-serif" font-size="7" font-weight="700" letter-spacing="1.1">DESIGNED FOR LYNX</text>
+    <text x="255" y="192" fill="#29273B" font-family="Arial,sans-serif" font-size="24" font-weight="750" letter-spacing="-1.2">让原生体验</text>
+    <text x="255" y="222" fill="#29273B" font-family="Arial,sans-serif" font-size="24" font-weight="750" letter-spacing="-1.2">自然发生</text>
+    <text x="255" y="243" fill="#8F8C9E" font-family="Arial,sans-serif" font-size="8">熟悉的 Vue 开发方式，流畅的原生交互。</text>
+    <rect x="255" y="257" width="168" height="33" rx="9" fill="url(#button)"/>
+    <text x="271" y="278" fill="white" font-family="Arial,sans-serif" font-size="9" font-weight="650">立即体验</text>
+    <path d="M405 273h8m-3-3 3 3-3 3" stroke="white" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="240" y="335" fill="#333146" font-family="Arial,sans-serif" font-size="11" font-weight="700">精选组件</text>
+    <text x="376" y="335" fill="#8B82CB" font-family="Arial,sans-serif" font-size="7">查看全部  →</text>
+    <g font-family="Arial,sans-serif" text-anchor="middle">
+      <rect x="239" y="346" width="44" height="67" rx="10" fill="white" stroke="#EFEDF6"/><rect x="248" y="355" width="26" height="26" rx="8" fill="#F0EDFF"/><text x="261" y="373" fill="#6D5BDD" font-size="13" font-weight="700">✦</text><text x="261" y="393" fill="#4B495C" font-size="7" font-weight="650">按钮</text><text x="261" y="404" fill="#A4A1B0" font-size="6">Button</text>
+      <rect x="290" y="346" width="44" height="67" rx="10" fill="white" stroke="#EFEDF6"/><rect x="299" y="355" width="26" height="26" rx="8" fill="#EAF4FF"/><text x="312" y="373" fill="#3986D5" font-size="12" font-weight="700">▤</text><text x="312" y="393" fill="#4B495C" font-size="7" font-weight="650">表单</text><text x="312" y="404" fill="#A4A1B0" font-size="6">Form</text>
+      <rect x="341" y="346" width="44" height="67" rx="10" fill="white" stroke="#EFEDF6"/><rect x="350" y="355" width="26" height="26" rx="8" fill="#FFF4E8"/><text x="363" y="373" fill="#DA8B40" font-size="12" font-weight="700">◉</text><text x="363" y="393" fill="#4B495C" font-size="7" font-weight="650">反馈</text><text x="363" y="404" fill="#A4A1B0" font-size="6">Toast</text>
+      <rect x="392" y="346" width="44" height="67" rx="10" fill="white" stroke="#EFEDF6"/><rect x="401" y="355" width="26" height="26" rx="8" fill="#E9F8F3"/><text x="414" y="373" fill="#3A9B7B" font-size="12" font-weight="700">⌘</text><text x="414" y="393" fill="#4B495C" font-size="7" font-weight="650">导航</text><text x="414" y="404" fill="#A4A1B0" font-size="6">Navbar</text>
+    </g>
+    <rect x="239" y="425" width="197" height="52" rx="11" fill="#fff" stroke="#EFEDF6"/>
+    <rect x="249" y="437" width="26" height="26" rx="8" fill="#F0EDFF"/>
+    <path d="m257 450 4 4 7-9" stroke="#6858D8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="283" y="448" fill="#454356" font-family="Arial,sans-serif" font-size="8" font-weight="650">原生流畅</text>
+    <text x="283" y="460" fill="#9E9BAB" font-family="Arial,sans-serif" font-size="7">为真实设备体验而设计</text>
+    <path d="m421 446 4 4-4 4" stroke="#AAA6B9" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="313" y="505" width="54" height="3" rx="2" fill="#D4D2DD"/>
+  </g>
+
+  <g filter="url(#float)" transform="rotate(-4 120 157)">
+    <rect x="25" y="111" width="206" height="119" rx="14" fill="#fff" stroke="#EFEDF7"/>
+    <circle cx="44" cy="128" r="3" fill="#F2A095"/><circle cx="55" cy="128" r="3" fill="#F1CD76"/><circle cx="66" cy="128" r="3" fill="#80CFA3"/>
+    <text x="173" y="131" fill="#9D99AC" font-family="Arial,sans-serif" font-size="7">button.vue</text>
+    <path d="M38 143h180" stroke="#F0EEF6"/>
+    <text x="42" y="166" fill="#6758D9" font-family="Consolas,monospace" font-size="9">&lt;WdButton</text><text x="103" y="166" fill="#615E72" font-family="Consolas,monospace" font-size="9"> type=</text><text x="137" y="166" fill="#D27843" font-family="Consolas,monospace" font-size="9">"primary"</text><text x="189" y="166" fill="#6758D9" font-family="Consolas,monospace" font-size="9">&gt;</text>
+    <text x="57" y="184" fill="#5C596D" font-family="Consolas,monospace" font-size="9">开始使用</text>
+    <text x="42" y="202" fill="#6758D9" font-family="Consolas,monospace" font-size="9">&lt;/WdButton&gt;</text>
+  </g>
+
+  <g filter="url(#float)" transform="rotate(3 513 180)">
+    <rect x="433" y="148" width="164" height="61" rx="12" fill="#fff" stroke="#EFEDF7"/>
+    <rect x="445" y="164" width="29" height="29" rx="9" fill="#F0EDFF"/>
+    <path d="M459.5 169v19m-7-9.5h14m-12.5-6 10 12m0-12-10 12" stroke="#6858D8" stroke-width="1.4" stroke-linecap="round"/>
+    <text x="483" y="173" fill="#38364A" font-family="Arial,sans-serif" font-size="9" font-weight="700">Native ready</text>
+    <text x="483" y="187" fill="#9B98AA" font-family="Arial,sans-serif" font-size="7">Built for Lynx</text>
+    <circle cx="582" cy="178" r="8" fill="#E9F8F2"/><path d="m578 178 2.5 2.5 4-5" stroke="#279B79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <g filter="url(#float)" transform="rotate(3 520 455)">
+    <rect x="454" y="426" width="138" height="63" rx="12" fill="#fff" stroke="#EFEDF7"/>
+    <path d="m473 445 4-9 4 9 9 4-9 4-4 9-4-9-9-4 9-4Z" fill="#E7A94D"/>
+    <text x="499" y="453" fill="#38364A" font-family="Arial,sans-serif" font-size="14" font-weight="750">106+</text>
+    <text x="499" y="468" fill="#9B98AA" font-family="Arial,sans-serif" font-size="7">ready-to-use</text>
+  </g>
+</svg>

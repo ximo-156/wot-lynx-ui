@@ -1,1 +1,0 @@
-import{C as l,U as a,D as i}from"./theme.B23vaJiH.js";import{L as t,h as r}from"./framework.DoQ-9XjQ.js";function u(){const o=t(l,null);if(o)return o.globalConfig;const n=t(a,null);return(n==null?void 0:n.globalConfig)||r(()=>({...i}))}export{u};

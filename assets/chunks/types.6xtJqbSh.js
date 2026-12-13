@@ -1,1 +1,0 @@
-import{b as a,a as o,m as r,d as e}from"./theme.B23vaJiH.js";const d=Symbol("wd-drop-menu"),n={...a,zIndex:o(12),direction:e("down"),modal:r(!0),closeOnClickModal:r(!0),duration:o(200)};export{d as D,n as d};
