@@ -50,7 +50,9 @@ export default defineConfig({
   title: 'wot-lynx-ui',
   description: '基于 Vue Lynx 的独立原生组件库 — 原生交互、独立契约与完整组件能力',
   lang: 'zh-CN',
-  base: '/',
+  // GitHub Pages 部署在 https://<user>.github.io/wot-lynx-ui/，资源与站内链接
+  // 必须带仓库前缀；本地 `pnpm docs:dev` / `docs:preview` 会自动适配该 base。
+  base: '/wot-lynx-ui/',
   transformHead: ({ siteData }) => [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${siteData.base}${logo}` }]
   ],
