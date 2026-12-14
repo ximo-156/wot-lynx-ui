@@ -17,7 +17,7 @@
  *   13. wd-upload    beforeUpload 逐文件调用，false 只移除该文件
  */
 import { describe, it, expect } from 'vitest'
-import { h, ref } from 'vue-lynx'
+import { h, nextTick, ref } from 'vue-lynx'
 import { render, cleanup } from '../render'
 import { pause } from '@wot-lynx/core/common/util'
 import { fireEvent } from '../fire-event'
@@ -120,9 +120,17 @@ describe('修复清单回归', () => {
     cleanup()
   })
 
-  it('#9 WdTextarea modelValue 为 null 字数统计为 0', () => {
-    const { container } = render(Textarea, { modelValue: null, maxlength: 50, showWordLimit: true } as any)
-    expect(container.querySelector('.wd-textarea__count')?.textContent).toContain('0/50')
+  it('#9 WdTextarea 字数统计跟随当前输入值而不是等待外部 modelValue 回写', async () => {
+    const { container } = render(Textarea, { modelValue: '', maxlength: 50, showWordLimit: true } as any)
+    const textarea = container.querySelector('textarea')!
+    fireEvent.input(textarea, { detail: { value: '的发生的发生的发生' } })
+    await nextTick()
+    expect(container.querySelector('.wd-textarea__count')?.textContent).toContain('9/50')
+    cleanup()
+
+    const empty = render(Textarea, { modelValue: null, maxlength: 50, showWordLimit: true } as any)
+    const emptyTextarea = empty.container.querySelector('.wd-textarea__count')
+    expect(emptyTextarea?.textContent).toContain('0/50')
     cleanup()
   })
 
