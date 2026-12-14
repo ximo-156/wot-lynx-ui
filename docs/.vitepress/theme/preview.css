@@ -90,10 +90,18 @@
   color: var(--wot-text-main);
 }
 
-:where(.wd-h5-phone__screen, .wd-h5-desktop__screen) image {
+:where(.wd-h5-phone__screen, .wd-h5-desktop__screen) img {
   display: block;
   flex-shrink: 0;
 }
+
+:where(.wd-h5-phone__screen, .wd-h5-desktop__screen) img.wd-img-cropper__img {
+  /* VitePress 正文图片的 100% 上限会截短裁剪组件按原始比例计算的宽度。 */
+  max-width: none;
+}
+
+:where(.wd-h5-phone__screen, .wd-h5-desktop__screen) img[mode='aspectFit'] { object-fit: contain; }
+:where(.wd-h5-phone__screen, .wd-h5-desktop__screen) img[mode='aspectFill'] { object-fit: cover; }
 
 :where(.wd-h5-phone__screen, .wd-h5-desktop__screen) scroll-view {
   display: flex;
@@ -102,7 +110,8 @@
   -webkit-overflow-scrolling: touch;
 }
 
-:where(.wd-h5-phone__screen, .wd-h5-desktop__screen) scroll-view[scroll-orientation='vertical'] {
+:where(.wd-h5-phone__screen, .wd-h5-desktop__screen) scroll-view[scroll-orientation='vertical'],
+:where(.wd-h5-phone__screen, .wd-h5-desktop__screen) scroll-view[scroll-y] {
   overflow-x: hidden;
   overflow-y: auto;
 }

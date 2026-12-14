@@ -28,6 +28,7 @@ import { render, cleanup } from '../render'
 import { pause } from '@wot-lynx/core/common/util'
 import { fireEvent } from '../fire-event'
 import { configureHost } from '@wot-lynx/core/common/host'
+import { setSystemInfo } from '../helpers/native-stubs'
 import ImgCropper from '@wot-lynx/ui-form/wd-img-cropper'
 
 const IMG_W = 200
@@ -131,6 +132,26 @@ async function pinchOrDrag(
 
 describe('wd-img-cropper MTS 跟手', () => {
   afterEach(() => cleanup())
+
+  it('横屏裁剪框和图片保持同心，导出缓冲区不能盖住遮罩', async () => {
+    const restore = setSystemInfo({ windowWidth: 1280, windowHeight: 611 })
+    try {
+      const container = mount({ exportScale: 4 })
+      await pause(50)
+      const { img } = elsOf(container)
+      const box = (name: string) => Number(img.getAttribute(name))
+      expect(box('cut-w')).toBeGreaterThan(0)
+      expect(box('cut-w')).toBe(box('cut-h'))
+      expect(box('cut-left') + box('cut-w') / 2).toBeCloseTo(640)
+      expect(box('cut-top')).toBeGreaterThanOrEqual(0)
+      expect(box('cut-top') + box('cut-h')).toBeLessThan(611 - 120)
+      expect(box('cut-top') + box('cut-h') / 2).toBeCloseTo(box('center-y'))
+      const buffer = container.querySelector<HTMLElement>('.wd-img-cropper__canvas')!
+      expect(parseFloat(buffer.style.top) + parseFloat(buffer.style.height)).toBeLessThanOrEqual(0)
+    } finally {
+      restore()
+    }
+  })
 
   it('几何经元素属性桥接下发给主线程（起笔快照来源）', async () => {
     const container = mount()

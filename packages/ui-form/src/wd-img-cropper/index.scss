@@ -235,7 +235,7 @@ $img-cropper-icon-color: var(--wot-img-cropper-icon-color, $base-white) !default
     position: fixed;
     background: $img-cropper-canvas-bg;
     z-index: $img-cropper-canvas-z-index;
-    top: -200%;
+    // top 由实际导出高度决定，导出倍数较大时也不能进入可视区域。
     pointer-events: none;
   }
 
@@ -259,7 +259,7 @@ $img-cropper-icon-color: var(--wot-img-cropper-icon-color, $base-white) !default
   }
 
   @include edeep(cancel) {
-    &.is-text {
+    &.is-text, &.is-text text {
       color: $img-cropper-cancel-color;
     }
   }

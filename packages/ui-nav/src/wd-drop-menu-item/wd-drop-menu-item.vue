@@ -16,6 +16,7 @@ import { useParent } from '@wot-lynx/core/composables/useParent'
 import { useAlive } from '@wot-lynx/core/composables/useAlive'
 import { DROP_MENU_KEY } from '../wd-drop-menu/types'
 import { isDef, parseStyle } from '@wot-lynx/core/common/util'
+import { createStyleResolver } from '@wot-lynx/core/common/style'
 import { callInterceptor } from '@wot-lynx/core/common/interceptor'
 import { dorpMenuItemProps, type DropMenuItemExpose } from './types'
 
@@ -44,14 +45,12 @@ const header = computed(() => {
   return { title: props.title || selected?.[props.labelKey] || '', disabled: props.disabled, icon: props.icon, iconSize: props.iconSize }
 })
 watch(header, (value) => { dropMenu.value?.syncHeader(proxy.$.uid, value) }, { immediate: true })
-const rootStyle = computed(() => ({
+const resolveRoot = createStyleResolver({ top: '0px', bottom: '0px' })
+const rootStyle = computed(() => resolveRoot({
   'z-index': String(zIndex.value),
-  ...(dropMenu.value ? dropMenu.value.props.direction === 'down'
-    ? { top: `calc(var(--window-top, 0px) + ${dropMenu.value.offset.value}px)`, bottom: '0px' }
-    : { top: '0px', bottom: `calc(var(--window-bottom, 0px) + ${dropMenu.value.offset.value}px)` }
-    : { top: '', bottom: '' }),
-  ...parseStyle(props.customStyle)
-}))
+  top: position.value === 'top' ? `${dropMenu.value?.offset.value ?? 0}px` : '0px',
+  bottom: position.value === 'bottom' ? `${dropMenu.value?.offset.value ?? 0}px` : '0px'
+}, parseStyle(props.customStyle)))
 /**
  * 下拉面板样式。
  *
@@ -59,8 +58,11 @@ const rootStyle = computed(() => ({
  * 是菜单栏的下拉层，要与整条菜单栏对齐，而不是变成居中的定宽卡片。customStyle
  * 在 wd-popup 的 Style Funnel 里最后合并，优先级最高。
  */
+// Popup 的 fixed 容器以整个视口为准，外层偏移不会移动它。让面板在对应边留出菜单栏。
 const popupStyle = computed(() => ({
-  'max-height': props.popupHeight || '80%',
+  'margin-top': rootStyle.value.top,
+  'margin-bottom': rootStyle.value.bottom,
+  'max-height': props.popupHeight || (dropMenu.value ? `${dropMenu.value.availableHeight.value * 0.8}px` : '80%'),
   'width': '100%',
   ...parseStyle(props.customPopupStyle)
 }))
@@ -131,7 +133,7 @@ defineExpose<DropMenuItemExpose>({ getShowPop, open, close, toggle })
 <template>
   <view v-if="showWrapper" :class="`wd-drop-item ${customClass}`" :style="rootStyle">
     <WdPopup v-model="showPop" :z-index="zIndex" :duration="duration" :position="position" :custom-style="popupStyle"
-      :custom-class="`${customPopupClass} wd-drop-item__popup`" :responsive="false" :modal="false" :close-on-click-modal="false" :root-portal="rootPortal"
+      :custom-class="`${customPopupClass} wd-drop-item__popup`" :responsive="false" :safe-area-inset-top="false" :modal="false" :close-on-click-modal="false" :root-portal="rootPortal"
       @before-enter="beforeEnter" @after-enter="afterEnter" @before-leave="beforeLeave" @after-leave="afterLeave">
       <slot>
         <scroll-view :style="scrollViewStyle" scroll-y scroll-with-animation :show-scrollbar="true">

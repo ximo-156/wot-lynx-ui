@@ -53,6 +53,7 @@ $calendar-confirm-border-color: var(--wot-calendar-confirm-border-color, $border
 
   @include e(header) {
     position: relative;
+    flex-shrink: 0;
     overflow: hidden;
     // Lynx 适配（NATIVE-REWRITE §3.1）：头部为「类型切换 tabs + 快捷选项」
     // 的纵向组合，显式声明 flex 纵向流向（linear 下 direction 静默丢失）。
@@ -66,6 +67,17 @@ $calendar-confirm-border-color: var(--wot-calendar-confirm-border-color, $border
   @include e(view) {
     display: flex;
     flex-direction: column;
+  }
+
+  // 仅弹窗内沿纵向逐级让出空间，保留标题和确认栏，滚动交给日期列表。
+  .wd-calendar__view,
+  .wd-calendar-view,
+  .wd-month-panel,
+  .wd-year-panel,
+  .wd-month-panel__container,
+  .wd-year-panel__container {
+    min-height: 0;
+    flex-shrink: 1;
   }
 
   // Lynx 适配：wot-ui 的 :deep() 在本地无 shadow DOM，等价为后代选择器。
@@ -99,6 +111,7 @@ $calendar-confirm-border-color: var(--wot-calendar-confirm-border-color, $border
   }
   @include e(range) {
     display: flex;
+    flex-shrink: 0;
     flex-direction: row;
     justify-content: center;
     align-items: center;

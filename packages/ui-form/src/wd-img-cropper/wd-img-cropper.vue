@@ -71,6 +71,8 @@ import { addUnit, getSystemInfo, uuid, parseStyle } from '@wot-lynx/core/common/
 
 /** 顶部裁剪框占比 */
 const TOP_PERCENT = 0.85
+/** 底部旋转、按钮和留白所需的空间，避免横屏时裁剪框压住操作栏。 */
+const FOOTER_SPACE = 136
 /** 动画过渡时长（毫秒） */
 const ANIMATION_DURATION = 300
 /** 节流频率（毫秒） */
@@ -175,12 +177,15 @@ watch(
     const ratios = props.aspectRatio.split(':').map(Number)
     const widthRatio = ratios[0] > 0 ? ratios[0] : 1
     const heightRatio = ratios[1] > 0 ? ratios[1] : 1
-    const width = Math.max(0, info.value.windowWidth - offset.value * 2)
+    const { windowWidth, windowHeight } = info.value
+    const availableHeight = Math.max(0, windowHeight - FOOTER_SPACE)
+    const width = Math.max(0, Math.min(windowWidth - offset.value * 2,
+      (availableHeight - offset.value * 2) * widthRatio / heightRatio))
     const height = width * heightRatio / widthRatio
     cutWidth.value = width
     cutHeight.value = height
-    cutLeft.value = offset.value
-    cutTop.value = (info.value.windowHeight * TOP_PERCENT - height) / 2
+    cutLeft.value = (windowWidth - width) / 2
+    cutTop.value = Math.max(0, Math.min((windowHeight * TOP_PERCENT - height) / 2, availableHeight - height - offset.value))
     canvasScale.value = props.exportScale
     canvasWidth.value = width
     canvasHeight.value = height
@@ -254,9 +259,11 @@ const rootStyle = computed(() => parseStyle(props.customStyle))
 
 /** 离屏缓冲节点尺寸（Lynx 无 canvas，占位 view 的宽高与 wot-ui 一致） */
 const canvasStyle = computed(() => {
+  const height = Number(canvasHeight.value) * canvasScale.value
   return {
     width: `${Number(canvasWidth.value) * canvasScale.value}px`,
-    height: `${Number(canvasHeight.value) * canvasScale.value}px`
+    height: `${height}px`,
+    top: `${-height - 1}px`
   }
 })
 
@@ -310,15 +317,14 @@ function setRotate(angle: number) {
  * 恢复：缩放比例、旋转角度、位置信息
  */
 function resetImg() {
-  const { windowHeight, windowWidth } = getSystemInfo()
   imageVersion.value++
   exportRequest++
   exporting.value = false
   moving.value = false
   imgScale.value = picWidth.value > 0 && picHeight.value > 0 ? Math.max(1, cutWidth.value / picWidth.value, cutHeight.value / picHeight.value) : 1
   imgAngle.value = 0
-  imgLeft.value = windowWidth / 2
-  imgTop.value = (windowHeight / 2) * TOP_PERCENT
+  imgLeft.value = cutLeft.value + cutWidth.value / 2
+  imgTop.value = cutTop.value + cutHeight.value / 2
 }
 
 /**

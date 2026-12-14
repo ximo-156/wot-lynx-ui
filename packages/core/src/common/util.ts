@@ -240,6 +240,9 @@ export const context = {
 }
 
 export interface RectResult {
+  /** 嵌入式预览画布在客户区中的原点，原生页面无需提供。 */
+  viewportLeft?: number
+  viewportTop?: number
   /** 节点左边界坐标 */
   left: number
   /** 节点右边界坐标 */
@@ -258,13 +261,29 @@ export interface RectResult {
 /** DOM 元素的度量矩形（getRect 的 DOM 兜底路径使用，字段与 RectResult 一致） */
 function toDomRect(el: Element): RectResult {
   const r = el.getBoundingClientRect()
+  // 嵌入画布内的 fixed 弹层需要画布原点。保留客户区坐标供触摸事件配对。
+  const viewport = el.closest?.('[data-lynx-viewport]')?.getBoundingClientRect()
   return {
+    ...(viewport ? { viewportLeft: viewport.left, viewportTop: viewport.top } : {}),
     left: r.left,
     top: r.top,
     right: r.right,
     bottom: r.bottom,
     width: r.width,
     height: r.height
+  }
+}
+
+/** fixed 定位按画布坐标计算，触摸事件仍可使用 getRect 的原始客户区坐标。 */
+export function toViewportRect(rect: RectResult): RectResult {
+  const { viewportLeft = 0, viewportTop = 0, ...bounds } = rect
+  if (!viewportLeft && !viewportTop) return rect
+  return {
+    ...bounds,
+    left: rect.left - viewportLeft,
+    right: rect.right - viewportLeft,
+    top: rect.top - viewportTop,
+    bottom: rect.bottom - viewportTop
   }
 }
 

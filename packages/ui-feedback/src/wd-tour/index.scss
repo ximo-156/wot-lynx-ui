@@ -71,7 +71,7 @@ $tour-buttons-margin-top: var(--wot-tour-buttons-margin-top, $spacing-tight) !de
     // 蒙版：高亮框透明 + 超大 spread 的 box-shadow 在四周形成遮罩
     // （Lynx 3.x CSS 引擎属性表含 box-shadow，可渲染）
     @include m(mask) {
-      box-shadow: 0 0 0 100vh $tour-highlight-shadow-color;
+      box-shadow: var(--wot-tour-highlight-shadow, 0 0 0 calc(100vw + 100vh) #{$tour-highlight-shadow-color});
     }
   }
 

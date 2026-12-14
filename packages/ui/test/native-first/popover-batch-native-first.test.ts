@@ -139,6 +139,7 @@ describe('原生优先重写 · 气泡/浮层/预览布局居中契约（popover
     expectCenterPair(css('wd-image-preview/index.css'), '.wd-image-preview__index')
     expect(index, '页码指示器不得用 left:50% + translate 居中').not.toMatch(/left:50%/)
     expect(index).not.toMatch(/transform:/)
+    expect(index, '页码指示器不能挡住同层关闭按钮的触摸').toMatch(/(^|;)pointer-events:none(;|$)/)
     // 关闭按钮（图片 / 视频预览）
     expectCenterPair(css('wd-image-preview/index.css'), '.wd-image-preview__close')
     expectCenterPair(css('wd-video-preview/index.css'), '.wd-video-preview__close')

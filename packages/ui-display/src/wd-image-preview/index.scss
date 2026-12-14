@@ -68,11 +68,16 @@ $image-preview-close-margin: var(--wot-image-preview-close-margin, $spacing-extr
     flex-direction: row;
     justify-content: center;
     align-items: center;
-    color: $image-preview-index-color;
-    font-size: $image-preview-index-font-size;
-    font-weight: $image-preview-index-font-weight;
-    line-height: $image-preview-index-line-height;
     z-index: 10;
+    // 页码横跨关闭按钮，不能拦截点击。文字节点显式设置颜色以免被底色淹没。
+    pointer-events: none;
+
+    text {
+      color: $image-preview-index-color;
+      font-size: $image-preview-index-font-size;
+      font-weight: $image-preview-index-font-weight;
+      line-height: $image-preview-index-line-height;
+    }
   }
 
   // 轮播容器

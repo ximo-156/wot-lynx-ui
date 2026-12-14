@@ -90,8 +90,22 @@ function addEventListener(el: AnyEl, event: string, handler: any) {
       }
     : handler
   if (typeof fn !== 'function') return
-  store[event] = fn
-  el.addEventListener(event, fn)
+  // DOM scroll 没有 Lynx 的 detail，日历依靠其中的实际偏移更新月份标题。
+  let listener = fn
+  if (event === 'scroll' && el.tagName === 'SCROLL-VIEW') {
+    listener = (e: Event) => {
+      const { scrollTop, scrollLeft, scrollHeight, scrollWidth } = el
+      if (!('detail' in e)) Object.assign(e, { detail: { scrollTop, scrollLeft, scrollHeight, scrollWidth } })
+      fn(e)
+    }
+  } else if (event === 'load' && el.tagName === 'IMG') {
+    listener = (e: Event) => {
+      if (!('detail' in e)) Object.assign(e, { detail: { width: el.naturalWidth, height: el.naturalHeight } })
+      fn(e)
+    }
+  }
+  store[event] = listener
+  el.addEventListener(event, listener)
 }
 
 function removeEventListener(el: AnyEl, event: string) {
@@ -273,6 +287,17 @@ function patchProp(
     return
   }
 
+  // Mirror Lynx scroll-view offsets in the browser preview. Programmatic month
+  // navigation updates scroll-top after mounting the complete calendar list.
+  if (el.tagName?.toLowerCase() === 'scroll-view' && (key === 'scroll-top' || key === 'scroll-left')) {
+    const value = Number(nextValue)
+    if (key === 'scroll-top') el.scrollTop = Number.isFinite(value) ? value : 0
+    else el.scrollLeft = Number.isFinite(value) ? value : 0
+    if (nextValue == null) el.removeAttribute(key)
+    else el.setAttribute(key, String(nextValue))
+    return
+  }
+
   if (key === 'style') {
     if (!nextValue || typeof nextValue === 'string') {
       el.style.cssText = (nextValue as string) || ''
@@ -341,7 +366,8 @@ function insertStaticContent(
 
 const nodeOps: any = {
   insertStaticContent,
-  createElement: (tag: string): RendererElement => document.createElement(tag),
+  // 通过 DOM API 创建的 <image> 是未知元素，不会像 HTML 解析器那样自动转为 img。
+  createElement: (tag: string): RendererElement => document.createElement(tag === 'image' ? 'img' : tag),
   createText: (text: string): RendererNode => document.createTextNode(text),
   createComment: (text: string): RendererNode => document.createComment(text),
   setText: (node: RendererNode, text: string) => {

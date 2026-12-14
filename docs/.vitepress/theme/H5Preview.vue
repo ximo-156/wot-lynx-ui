@@ -175,7 +175,7 @@ onBeforeUnmount(() => {
       <div class="wd-h5-phone" :class="themeClass">
         <div class="wd-h5-phone__notch" />
         <div class="wd-h5-phone__statusbar"><span>9:41</span><span>▂ ▄ ▆ ▰</span></div>
-        <div ref="phoneScreen" class="wd-h5-phone__screen" :class="`is-${theme}`" :data-viewport-width="canvasWidth" :data-viewport-height="canvasHeight">
+        <div ref="phoneScreen" class="wd-h5-phone__screen" data-lynx-viewport :class="`is-${theme}`" :data-viewport-width="canvasWidth" :data-viewport-height="canvasHeight">
           <div ref="phoneMount" class="wd-h5-preview__mount" />
           <div v-if="status !== 'ready'" class="wd-h5-preview__status" role="status">{{ status === 'error' ? errorMessage : '加载中…' }}</div>
         </div>
@@ -197,7 +197,7 @@ onBeforeUnmount(() => {
             <button ref="closeButton" class="wd-h5-preview__btn" type="button" aria-label="关闭桌面预览" @click="closeDesktop">收起</button>
           </div>
           <div
-            ref="desktopScreen" class="wd-h5-desktop__screen"
+            ref="desktopScreen" class="wd-h5-desktop__screen" data-lynx-viewport
             :class="[themeClass, `is-${theme}`, { 'wd-h5-desktop__screen--wide': desktopCanvasWidth >= VIEWPORT_BREAKPOINTS.wide }]"
             :style="desktopStyle" :data-viewport-width="desktopCanvasWidth" :data-viewport-height="desktopCanvasHeight"
           >

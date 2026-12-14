@@ -623,6 +623,18 @@ describe('wot 2.3.2 overlays — additional behavior', () => {
     expect(mounted.container.querySelector('.wd-tour')).toBeNull()
   })
 
+  it('tour anchors the highlight and tip to the embedded viewport and covers a landscape screen', async () => {
+    setSystemInfo({ windowWidth: 1280, windowHeight: 611 })
+    mockRects((_, success) => success({ ...rect(1048, 238, 240, 32), viewportLeft: 1019, viewportTop: 174 }))
+    const mounted = mount(Tour, { modelValue: true, steps: [{ element: '.target', content: 'step' }], maskColor: 'red' })
+    await frames(3)
+    const highlight = mounted.container.querySelector<HTMLElement>('.wd-tour__highlight')!
+    expect(highlight.style.left).toBe('21px')
+    expect(highlight.style.top).toBe('56px')
+    expect(highlight.style.boxShadow).toContain('1280px')
+    expect(mounted.container.querySelector<HTMLElement>('.wd-tour__popover')!.style.top).toBe('116px')
+  })
+
   it('tour remeasures same-length target replacement and clears mask overrides when toggled off', async () => {
     const calls = mockRects((selector, success) => success(selector === '.old' ? rect(10, 100, 80, 40) : rect(30, 300, 120, 50)))
     const mounted = mount(Tour, { modelValue: true, steps: [{ element: '.old', content: 'old' }], maskColor: 'red' })

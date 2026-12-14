@@ -8,6 +8,7 @@ export type DropMenuProvide = {
   props: Partial<DropMenuProps>
   fold: (child?: any) => void
   offset: Ref<number>
+  availableHeight: Readonly<Ref<number>>
   syncHeader: (uid: number, header: DropMenuHeader | null) => void
 }
 

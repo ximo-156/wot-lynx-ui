@@ -166,8 +166,7 @@ const rootClass = computed(() => `wd-transition ${props.customClass}`)
  * 应用的内联属性），而 vShow 指令显示态只重发 el._style、隐藏态才追加
  * display:none——若 el._style 本身不含 display，隐藏态打上的 display:none
  * 在入场后永远残留（遮罩 / toast 内容入场后仍不可见，即真机测试缺陷②）。
- * 让 el._style 常带可见值，vShow 重发时即可覆盖残留（取值与 .wd-transition
- * 的 display:flex 类声明一致；customStyle 仍可覆盖）。
+ * 入场前恢复可见值（默认 flex，customStyle 可覆盖），退场完成后显式写 none。
  */
 const ROOT_STYLE = defineStyleKeys({
   display: 'flex',
@@ -187,6 +186,8 @@ const rootStyle = computed<Record<string, string>>(() => {
   const hidden = !inPlace.value || style.display === 'none'
   return {
     ...style,
+    // 退场后裁剪触发的整份样式更新不能把 v-show 刚写入的 none 覆盖为 flex。
+    display: hidden ? 'none' : style.display,
     // 后于 customStyle，避免 overflow:visible 或两轴定制击穿闭态保护。
     // 开态显式清空覆盖以恢复 CSS 类；不能省略键，否则 SET_STYLE 会残留 hidden。
     overflow: hidden ? 'hidden' : style.overflow,

@@ -35,6 +35,8 @@ import { formatDate } from '@wot-lynx/core/common/formatDate'
 import { deepClone, isArray, isEqual, padZero, pause, parseStyle } from '@wot-lynx/core/common/util'
 import { getWeekNumber, isRange } from '../wd-calendar-view/utils'
 import { useTranslate } from '@wot-lynx/core/composables/useTranslate'
+import { useSafeArea } from '@wot-lynx/core/composables/useSafeArea'
+import { useIsWideViewport } from '@wot-lynx/core/composables/useWideViewport'
 import { useAlive } from '@wot-lynx/core/composables/useAlive'
 import { calendarProps, type CalendarExpose } from './types'
 import type { CalendarType } from '../wd-calendar-view/types'
@@ -45,6 +47,14 @@ const emit = defineEmits(['cancel', 'change', 'update:modelValue', 'confirm', 'o
 const { translate } = useTranslate('calendar')
 
 const pickerShow = ref<boolean>(false)
+const { width, height, remaining, refresh } = useSafeArea()
+const isWide = useIsWideViewport(width)
+// 手机留出一行可点遮罩，宽屏与 Popup 居中模式的上下边距一致。
+// 安全区由 Popup 负责填充，这里只限制内部 ActionSheet 可用的内容高度。
+const sheetStyle = computed(() => ({
+  'max-height': remaining(height.value - (isWide.value ? 48 : 44),
+    props.safeAreaInsetBottom && !isWide.value ? ['top', 'bottom'] : ['top'])
+}))
 const calendarValue = ref<null | number | number[]>(null)
 const lastCalendarValue = ref<null | number | number[]>(null)
 const confirmBtnDisabled = ref<boolean>(true)
@@ -163,6 +173,7 @@ watch(pickerShow, async (val) => {
   confirmRequest++
   emit('update:visible', val)
   if (val) {
+    refresh()
     inited.value = true
     lastCalendarValue.value = deepClone(calendarValue.value)
     lastTab.value = currentTab.value
@@ -289,6 +300,7 @@ defineExpose<CalendarExpose>({
       :root-portal="rootPortal"
       :title="title || translate('title')"
       custom-class="wd-calendar__popup"
+      :custom-style="sheetStyle"
       @close="close"
       @after-enter="handleOpened"
       @after-leave="handleClosed"

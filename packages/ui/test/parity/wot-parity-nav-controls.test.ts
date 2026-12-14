@@ -8,6 +8,7 @@ import { cleanup, render } from '../render'
 import { fireEvent } from '../fire-event'
 import { pause } from '@wot-lynx/core/common/util'
 import { configureHost } from '@wot-lynx/core/common/host'
+import { getViewportOverride, setViewportOverride } from '@wot-lynx/core/common/viewport-state'
 import { useDeviceInfo } from '@wot-lynx/core/composables/useDeviceInfo'
 import Tabs from '@wot-lynx/primitives/wd-tabs'
 import Tab from '@wot-lynx/primitives/wd-tab'
@@ -485,6 +486,34 @@ describe('drop-menu and drop-menu-item', () => {
     fireEvent.tap(items[0]); fireEvent.tap(items[1]); rects.pending[1].deliver(); await frames(); rects.pending[0].deliver(); await frames()
     expect(first.value.getShowPop()).toBe(false); expect(second.value.getShowPop()).toBe(true); expect(node(container, '.wd-drop-item').style.top).toContain('64px')
     fireEvent.tap(node(container, '.wd-overlay')); await frames(); expect(second.value.getShowPop()).toBe(false)
+  })
+
+  it('keeps the fixed panel and mask on the same side of the header when direction changes', async () => {
+    const previous = getViewportOverride()
+    setViewportOverride({ width: 300, height: 512 })
+    restores.push(() => setViewportOverride(previous))
+    mockRects(() => ({ ...RECT, top: 374, bottom: 418, viewportTop: 174 }))
+    const direction = ref<'down' | 'up'>('down')
+    const { container } = render({ setup: () => () => h(DropMenu, { direction: direction.value, duration: 0 }, () =>
+      h(DropMenuItem, { title: '菜单', options: [{ label: '选项', value: 1 }] })) } as any)
+    await frames(1)
+    fireEvent.tap(node(container, '.wd-drop-menu__option'))
+    await frames()
+    const panel = node(container, '.wd-drop-item__popup')
+    const mask = node(container, '.wd-overlay')
+    expect(panel.style.marginTop).toBe('244px')
+    expect(panel.style.marginBottom).toBe('0px')
+    expect(mask.style.top).toBe('244px')
+    expect(mask.style.height).toBe('268px')
+    direction.value = 'up'
+    await frames()
+    expect(panel.style.marginTop).toBe('0px')
+    expect(panel.style.marginBottom).toBe('312px')
+    expect(mask.style.top).toBe('0px')
+    expect(mask.style.height).toBe('200px')
+    fireEvent.tap(mask)
+    await frames()
+    expect(node(container, '.wd-drop-item')).toBeNull()
   })
 
   it('parent direction/z-index changes update an open item; lifecycle and default slot priority match', async () => {

@@ -4,8 +4,8 @@
  * 解析优先级：
  * 1. 手工编写的高保真演示：`./demos/<slug>.vue`（slug 与文档文件名一致，
  *    如 button.md → demos/button.vue）；
- * 2. 通用兜底演示：按组件 props 推断示例值渲染真实组件。弹层类组件默认
- *    以打开态渲染（picker/calendar/keyboard…），容器子组件自动套上典型
+ * 2. 通用兜底演示：按组件 props 推断示例值渲染真实组件。受控弹层可通过
+ *    按钮反复打开，容器子组件自动套上典型
  *    父组件（tab → tabs、grid-item → grid…），使每个文档页都有可见预览。
  *
  * 新增手工演示只需在 demos/ 下新建 <slug>.vue 并默认导出一个组件，
@@ -71,6 +71,7 @@ const CASCADER_OPTIONS = [
 
 /** 兜底演示规格：props 示例值 / 父组件包裹 / 默认插槽文本 */
 interface FallbackSpec {
+  trigger?: string
   props?: Record<string, unknown>
   /** 包裹父组件 slug（如 tab → tabs） */
   wrap?: string
@@ -80,17 +81,20 @@ interface FallbackSpec {
 }
 
 const FALLBACK_SPECS: Record<string, FallbackSpec> = {
-  // ---- 弹层类：默认以打开态渲染 ----
-  picker: { props: { columns: PICKER_COLUMNS, visible: true, title: '选择器' } },
-  'datetime-picker': { props: { visible: true, type: 'datetime', title: '日期时间' } },
+  // ---- 弹层类 ----
+  picker: { trigger: '打开选择器', props: { columns: PICKER_COLUMNS, visible: true, title: '选择器' } },
+  'datetime-picker': { trigger: '选择日期时间', props: { visible: true, type: 'datetime', title: '日期时间' } },
   calendar: { props: { visible: true, title: '日历' } },
   keyboard: { props: { visible: true, title: '数字键盘' } },
-  overlay: { props: { show: true } },
-  curtain: { props: { modelValue: true, src: PLACEHOLDER_IMG } },
-  'select-picker': { props: { visible: true, columns: SELECT_COLUMNS, title: '单选' } },
+  overlay: { trigger: '显示遮罩', props: { show: true } },
+  curtain: { trigger: '打开幕帘', props: { modelValue: true, value: false, width: 240, src: PLACEHOLDER_IMG } },
+  'select-picker': { trigger: '打开单选列表', props: { visible: true, columns: SELECT_COLUMNS, type: 'radio', title: '单选' } },
+  'share-sheet': { trigger: '打开分享面板', props: { modelValue: true, title: '分享至', options: [
+    { icon: 'user', name: '好友' }, { icon: 'link', name: '复制链接' }
+  ] } },
   cascader: { props: { visible: true, options: CASCADER_OPTIONS, title: '级联选择' } },
-  'img-cropper': { props: { modelValue: true } },
-  notify: { props: { visible: true, duration: 0, message: '消息通知', type: 'primary' } },
+  'img-cropper': { trigger: '打开图片裁剪', props: { modelValue: true, imgSrc: PLACEHOLDER_IMG } },
+  notify: { trigger: '显示通知', props: { visible: true, duration: 0, closable: true, message: '消息通知', type: 'primary' } },
   'floating-panel': { props: { height: 200 }, childText: '浮动面板内容（可拖拽）' },
   popover: { props: { content: '气泡内容' }, childText: '点我弹出' },
   tooltip: { props: { content: '文字提示' }, childText: '点我提示' },
@@ -211,12 +215,12 @@ export function createGenericDemo(slug: string): Component {
     loader: async () => {
       const Comp = (await loader()).default
       const WrapComp = wrapLoader ? (await wrapLoader()).default : undefined
+      const Button = spec.trigger ? (await componentLoader('button')!()).default : undefined
       const props = sampleProps(Comp, spec.props)
 
       // 部分弹层组件（cascader / select-picker）的 visible watcher 无
       // immediate，挂载时置 true 不触发打开——改为挂载后翻转为 true
-      const openKey: 'visible' | 'modelValue' | null =
-        spec.props?.visible === true ? 'visible' : spec.props?.modelValue === true ? 'modelValue' : null
+      const openKey = spec.props?.show === true ? 'show' : spec.props?.visible === true ? 'visible' : spec.props?.modelValue === true ? 'modelValue' : null
 
       // 注意：defineAsyncComponent 的 loader 直接返回组件对象（它不会解包
       // 普通 { default } 对象，仅识别带 __esModule/Module 标记的模块）
@@ -224,11 +228,17 @@ export function createGenericDemo(slug: string): Component {
         name: `GenericDemo-${slug}`,
         setup() {
           const open = ref(false)
-          if (openKey) onMounted(() => (open.value = true))
+          if (openKey && !spec.trigger) onMounted(() => (open.value = true))
           return { open }
         },
         render(this: any) {
-          const merged = openKey ? { ...props, [openKey]: this.open } : props
+          const merged = { ...props }
+          if (openKey) {
+            merged[openKey] = this.open
+            if (openKey === 'show') merged.onClick = () => { this.open = false }
+            else merged[`onUpdate:${openKey}`] = (value: boolean) => { this.open = value }
+            if (slug === 'share-sheet') merged.onSelect = () => { this.open = false }
+          }
           const innerNode = (): VNodeChild =>
             h(
               Comp as Component,
@@ -238,7 +248,9 @@ export function createGenericDemo(slug: string): Component {
           const node = WrapComp
             ? h(WrapComp as Component, sampleProps(WrapComp, spec.wrapProps), { default: innerNode })
             : innerNode()
-          return h('view', { class: 'wd-h5-generic' }, [node])
+          const trigger = Button && h(Button, { type: 'primary', size: 'small', onTap: () => { this.open = true } },
+            { default: () => spec.trigger })
+          return h('view', { class: 'wd-h5-generic' }, [trigger, node])
         }
       } as Component
     },

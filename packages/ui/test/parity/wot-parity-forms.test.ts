@@ -5,6 +5,7 @@ import { render, cleanup } from '../render'
 import { fireEvent } from '../fire-event'
 import { pause } from '@wot-lynx/core/common/util'
 import { configureHost } from '@wot-lynx/core/common/host'
+import { getViewportOverride, setViewportOverride } from '@wot-lynx/core/common/viewport-state'
 import Slider from '@wot-lynx/ui-form/wd-slider'
 import Switch from '@wot-lynx/primitives/wd-switch'
 import Picker from '@wot-lynx/ui-picker/wd-picker'
@@ -272,6 +273,45 @@ describe('wot parity — picker 取消、配置与受控更新', () => {
     pending.resolve(true)
     await pause(30)
     expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it('calendar 点击遮罩完整关闭后可再次打开，遮罩不会残留', async () => {
+    const previousViewport = getViewportOverride()
+    setViewportOverride({ width: 300, height: 512 })
+    restores.push(() => setViewportOverride(previousViewport))
+    const visible = ref(true)
+    const date = new Date(2026, 9, 20).getTime()
+    const { container } = render({
+      setup() {
+        return () => h(Calendar, {
+          visible: visible.value,
+          modelValue: date,
+          minDate: date,
+          maxDate: date + 86400000,
+          'onUpdate:visible': (value: boolean) => { visible.value = value }
+        })
+      }
+    } as any)
+
+    const mask = () => container.querySelector('.wd-overlay')
+    const sheet = container.querySelector('.wd-action-sheet') as HTMLElement | null
+    expect(sheet?.style.maxHeight, '300×512 画布下日历面板应给顶部保留可点遮罩区域').toContain('468px')
+    await pause(300)
+    expect(mask(), '打开时日历遮罩应存在').not.toBeNull()
+    fireEvent.tap(mask()!)
+    await pause(500)
+    expect(visible.value, '遮罩 tap 应沿 ActionSheet/Popup 链关闭日历').toBe(false)
+    expect(/display:\s*none/.test(mask()?.getAttribute('style') || ''), '离场完成后遮罩必须隐藏').toBe(true)
+    const closedPanel = container.querySelector('.wd-popup') as HTMLElement | null
+    expect(!closedPanel || closedPanel.style.display === 'none', '日历面板应卸载或隐藏').toBe(true)
+
+    visible.value = true
+    await pause(300)
+    expect(/display:\s*none/.test(mask()?.getAttribute('style') || ''), '重新打开后遮罩必须恢复显示').toBe(false)
+    fireEvent.tap(mask()!)
+    await pause(500)
+    expect(visible.value).toBe(false)
+    expect(/display:\s*none/.test(mask()?.getAttribute('style') || '')).toBe(true)
   })
 
   it('select-picker 外部 0 → "0" 的类型变化同步真正选中项', async () => {

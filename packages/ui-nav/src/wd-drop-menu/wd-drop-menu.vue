@@ -7,12 +7,13 @@
 <script lang="ts" setup>
 import './index.css'
 
-import { computed, getCurrentInstance, inject, nextTick, onBeforeMount, onBeforeUnmount, reactive, ref, watch } from 'vue-lynx'
+import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue-lynx'
 import WdOverlay from '@wot-lynx/primitives/wd-overlay'
 import WdIcon from '@wot-lynx/primitives/wd-icon'
 import { closeOther } from '@wot-lynx/core/common/clickoutside'
 import { type Queue, queueKey } from '@wot-lynx/core/composables/useQueue'
-import { getRect, getSystemInfo, parseStyle, uuid } from '@wot-lynx/core/common/util'
+import { getRect, parseStyle, toViewportRect, uuid, type RectResult } from '@wot-lynx/core/common/util'
+import { useViewportSize } from '@wot-lynx/core/composables/useWideViewport'
 import { useChildren } from '@wot-lynx/core/composables/useChildren'
 import { useAlive } from '@wot-lynx/core/composables/useAlive'
 import { DROP_MENU_KEY, dropMenuProps, type DropMenuHeader } from './types'
@@ -23,8 +24,8 @@ const isAlive = useAlive()
 const queue = inject<Queue | null>(queueKey, null)
 const dropMenuId = `dropMenuId${uuid()}`
 const offset = ref(0)
-const windowHeight = ref(0)
-const { proxy } = getCurrentInstance() as any
+const { height: windowHeight, width: windowWidth } = useViewportSize()
+const availableHeight = computed(() => Math.max(0, windowHeight.value - offset.value))
 const { linkChildren, children } = useChildren(DROP_MENU_KEY)
 const headers = reactive<Record<number, DropMenuHeader>>({})
 let foldRequest = 0
@@ -45,9 +46,12 @@ function isChildActive(child: any): boolean {
 }
 const showOverlay = computed(() => children.some(isChildActive))
 const overlayVisible = ref(false)
-const modalStyle = computed(() => props.direction === 'down'
-  ? { top: `calc(var(--window-top, 0px) + ${offset.value}px)`, bottom: '0px' }
-  : { top: '0px', bottom: `calc(var(--window-bottom, 0px) + ${offset.value}px)` })
+// Overlay 默认显式下发全屏高度，仅设 bottom 无法给向上展开的菜单让出标题栏。
+const modalStyle = computed(() => ({
+  top: props.direction === 'down' ? `${offset.value}px` : '0px',
+  bottom: props.direction === 'up' ? `${offset.value}px` : '0px',
+  height: `${availableHeight.value}px`
+}))
 
 watch(showOverlay, (show) => {
   if (overlayTimer) clearTimeout(overlayTimer)
@@ -61,7 +65,7 @@ watch(showOverlay, (show) => {
     }, 16)
   }
 })
-linkChildren({ props, fold, offset, syncHeader })
+linkChildren({ props, fold, offset, availableHeight, syncHeader })
 watch(() => props.direction, (direction) => {
   ++foldRequest
   if (!['up', 'down'].includes(direction)) {
@@ -73,13 +77,17 @@ watch(() => props.customStyle, () => {
   ++foldRequest
   if (showOverlay.value) nextTick(() => { void updateOffset() })
 }, { deep: true })
-onBeforeMount(() => { windowHeight.value = getSystemInfo().windowHeight })
+watch([windowWidth, windowHeight], () => {
+  if (showOverlay.value) nextTick(() => { void updateOffset() })
+})
 onBeforeUnmount(() => {
   ++foldRequest
   if (overlayTimer) clearTimeout(overlayTimer)
 })
-function applyOffset(rect: any) {
-  offset.value = props.direction === 'down' ? Number(rect.bottom) : windowHeight.value - Number(rect.top)
+function applyOffset(rect: RectResult) {
+  const { top, bottom } = toViewportRect(rect)
+  const distance = props.direction === 'down' ? bottom : windowHeight.value - top
+  offset.value = Math.max(0, Math.min(windowHeight.value, distance || 0))
 }
 async function updateOffset() {
   const request = ++foldRequest

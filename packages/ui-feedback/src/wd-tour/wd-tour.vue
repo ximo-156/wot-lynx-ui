@@ -27,7 +27,7 @@ import { computed, nextTick, ref, watch } from 'vue-lynx'
 import type { CSSProperties } from '@wot-lynx/core/common/util'
 import WdButton from '@wot-lynx/primitives/wd-button'
 import { tourProps, type TourEmits, type TourExpose, type TourStep } from './types'
-import { addUnit, filterStyle, getRect, getSystemInfo, isDef, parseStyle } from '@wot-lynx/core/common/util'
+import { addUnit, filterStyle, getRect, getSystemInfo, isDef, parseStyle, toViewportRect } from '@wot-lynx/core/common/util'
 import { useRaf } from '@wot-lynx/core/composables/useRaf'
 import { useTranslate } from '@wot-lynx/core/composables/useTranslate'
 import { useAlive } from '@wot-lynx/core/composables/useAlive'
@@ -71,6 +71,7 @@ const elementInfo = ref({
   bottom: 0 as number | undefined
 }) // 元素信息
 const windowHeight = ref<number>(0) // 窗口高度
+const maskSpread = ref(0) // 横屏时也需要覆盖到离高亮框最远的边缘
 const windowTop = ref<number>(0) // 窗口顶部位置
 const isElementInTop = ref<boolean>(true) // 判断元素位置，确定提示信息在该元素的上方还是下方，true为上方，false为下方
 const lastScrollTop = ref<number>(0) //记录上一次滚动位置
@@ -149,7 +150,7 @@ const highlightStyle = computed<Record<string, string>>(() => {
     width: addUnit(elementInfo.value.width || 0)
   }
   if (props.mask && isDef(props.maskColor)) {
-    style['box-shadow'] = `0 0 0 ${windowHeight.value}px ${props.maskColor}`
+    style['box-shadow'] = `0 0 0 ${maskSpread.value}px ${props.maskColor}`
   }
   return resolveStyle(HIGHLIGHT_STYLE, { opacity: '1' }, style, parseStyle(props.highlightStyle))
 })
@@ -194,7 +195,7 @@ const highlightElementInfo = computed<CSSProperties>(() => {
     width: addUnit((elementInfo.value.width || 0) + stepPadding * 2),
     height: addUnit((elementInfo.value.height || 0) + stepPadding * 2)
   }
-  style.boxShadow = props.mask && isDef(props.maskColor) ? `0 0 0 ${windowHeight.value}px ${props.maskColor}` : ''
+  style.boxShadow = props.mask && isDef(props.maskColor) ? `0 0 0 ${maskSpread.value}px ${props.maskColor}` : ''
   return style
 })
 
@@ -220,7 +221,7 @@ async function updateElementInfo() {
     return
   }
   try {
-    const res = await getRect(element)
+    const res = toViewportRect(await getRect(element))
     if (!isAlive() || !props.modelValue || request !== rectRequest || index !== currentIndex.value || element !== currentStep.value.element) return
     // Lynx 适配：本地 getRect 契约为「永不 reject」——选择器未命中时解析为
     // 零尺寸矩形；参考源（uni-app）此时会 reject 进入 catch。零尺寸即视为
@@ -256,6 +257,7 @@ async function updateElementInfo() {
 function updateSystemInfo() {
   const sysInfo = getSystemInfo()
   windowHeight.value = sysInfo.windowHeight
+  maskSpread.value = Math.max(sysInfo.windowWidth, sysInfo.windowHeight)
   windowTop.value = sysInfo.windowTop || 0
   statusBarHeight.value = sysInfo.statusBarHeight || 0
 }
@@ -348,7 +350,7 @@ function requestScroll(scrollTop: number) {
     success: async () => {
       if (!isAlive() || !props.modelValue || request !== rectRequest || index !== currentIndex.value || !element) return
       lastScrollTop.value = Math.max(0, scrollTop)
-      const rect = await getRect(element)
+      const rect = toViewportRect(await getRect(element))
       if (!isAlive() || !props.modelValue || request !== rectRequest || index !== currentIndex.value || element !== currentStep.value.element || (!rect.width && !rect.height)) return
       initializeElementInfo(rect)
       calculateTipPosition(rect)
