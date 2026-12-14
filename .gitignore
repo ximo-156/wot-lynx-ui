@@ -112,9 +112,8 @@ Thumbs.db
 # ---------------------------------------------------------------------------
 # 根目录的一次性架构评审报告
 ARCHITECTURE-REVIEW-*.md
-# 设计令牌外部调研（Apple HIG / 小米 HyperOS）
-docs/apple-hig-design-tokens-research.md
-docs/xiaomi-hyperos-design-research.md
+# 设计令牌外部调研（Apple HIG / 小米 HyperOS）已入库：
+# 它们是被引用的长期参考资料，不再是某次评审的一次性快照，故不再忽略。
 # 设计规范体检产出（判据 / 报告 / HTML 报告；数据基线 audit-baseline.json 仍入库）
 docs/design/DESIGN-SPEC.md
 docs/design/AUDIT-*.md
