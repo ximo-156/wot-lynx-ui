@@ -1,5 +1,8 @@
 import { defineConfig } from '@lynx-js/rspeedy'
+import type { RsbuildPlugin } from '@rsbuild/core'
+import { RspackVirtualModulePlugin } from 'rspack-plugin-virtual-module'
 
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { networkInterfaces } from 'node:os'
 import { pluginCssMinimizer } from '@rsbuild/plugin-css-minimizer'

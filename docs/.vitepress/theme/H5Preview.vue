@@ -3,15 +3,13 @@
 import { computed, h, nextTick, onBeforeUnmount, onMounted, provide, ref, watch, type App, type Component } from 'vue'
 import { SCROLL_LOCK_TARGET_KEY } from '../../../packages/core/src/composables/useLockScroll'
 import { VIEWPORT_BREAKPOINTS } from '@wot-lynx/core/common/viewport'
-import { useRoute } from 'vitepress'
 import WdConfigProvider from 'wot-lynx-ui/components/wd-config-provider/wd-config-provider.vue'
 import { capturePreviewViewport, createLynxApp, installLynxGlobals, setPreviewViewport } from './lynx-dom'
 import { installPreviewHostCapabilities } from './preview-host'
 import { loadDemo } from './demo-registry'
 
-const props = withDefaults(defineProps<{ name?: string }>(), { name: '' })
-const route = useRoute()
-const slug = computed(() => props.name || route.path.match(/^\/components\/([^/]+?)(?:\.html)?\/?$/)?.[1] || '')
+const props = defineProps<{ name: string }>()
+const slug = computed(() => props.name)
 // Canvas theme is independent of the VitePress appearance switch.
 const theme = ref<'light' | 'dark'>('light')
 const themeClass = computed(() => `wot-theme-${theme.value}`)

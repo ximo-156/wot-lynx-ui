@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createLynxApp, h, nextTick, ref } from '../../../../docs/.vitepress/theme/lynx-dom'
+import { createLynxApp, h, nextTick, ref, Transition, vShow, withDirectives } from '../../../../docs/.vitepress/theme/lynx-dom'
 
 describe('文档预览 DOM 适配', () => {
   it('日历的程序定位和用户滚动都使用实际滚动偏移', async () => {
@@ -43,6 +43,65 @@ describe('文档预览 DOM 适配', () => {
       expect(onLoad.mock.calls[0][0].detail).toEqual({ width: 640, height: 320 })
     } finally {
       app.unmount()
+    }
+  })
+
+  it('过渡期间更新 class 和关闭后的 style 不会让遮罩残留', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      setTimeout(() => callback(0), 16)
+    )
+
+    const visible = ref(true)
+    const customClass = ref('is-original')
+    const color = ref('red')
+    const afterLeave = vi.fn()
+    const container = document.createElement('div')
+    const app = createLynxApp({
+      setup: () => () => h(Transition, {
+        name: 'fade',
+        duration: { enter: 32, leave: 32 },
+        onAfterLeave: afterLeave
+      }, {
+        default: () => withDirectives(h('view', {
+          class: ['wd-overlay', customClass.value],
+          style: { display: 'flex', color: color.value }
+        }, 'mask'), [[vShow, visible.value]])
+      })
+    })
+
+    try {
+      app.mount(container)
+      const mask = container.querySelector('.wd-overlay') as HTMLElement
+
+      visible.value = false
+      await nextTick()
+      expect(mask.classList.contains('fade-leave-active')).toBe(true)
+
+      // VitePress preview props can refresh while the leave animation is running.
+      customClass.value = 'is-refreshed'
+      await nextTick()
+      expect(mask.classList.contains('fade-leave-active')).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(120)
+      await nextTick()
+      expect(afterLeave).toHaveBeenCalledTimes(1)
+      expect(mask.style.display).toBe('none')
+
+      // A style-only refresh after close must not undo v-show's hidden state.
+      color.value = 'green'
+      await nextTick()
+      expect(mask.style.color).toBe('green')
+      expect(mask.style.display).toBe('none')
+
+      visible.value = true
+      await nextTick()
+      expect(mask.style.display).toBe('flex')
+      expect(mask.classList.contains('is-refreshed')).toBe(true)
+    } finally {
+      app.unmount()
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
     }
   })
 })

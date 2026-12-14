@@ -1,10 +1,15 @@
 import { defineConfig } from 'vitepress'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { componentsSidebar } from './components-sidebar'
 
 const here = __dirname
 const uiSrc = path.resolve(here, '../../packages/ui/src')
 const coreSrc = path.resolve(here, '../../packages/core/src')
+// 导航栏与标签页共用同一张图，替换内容后自动更新缓存地址。
+const logoHash = createHash('sha256').update(readFileSync(path.resolve(here, '../public/logo.svg'))).digest('hex').slice(0, 12)
+const logo = `logo.svg?v=${logoHash}`
 
 /**
  * 组件包源码别名（ADR-023 域包拆分）。docs 不安装 workspace 依赖，
@@ -46,6 +51,9 @@ export default defineConfig({
   description: '基于 Vue Lynx 的独立原生组件库 — 原生交互、独立契约与完整组件能力',
   lang: 'zh-CN',
   base: '/',
+  transformHead: ({ siteData }) => [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${siteData.base}${logo}` }]
+  ],
   // 仓库 AI 指引使用源码/Git 相对路径，供助手读取，不作为消费者站点页面。
   // 仅排除开发指引，保留其他页面的 dead-link 门禁。
   srcExclude: ['**/AGENTS.md', 'ai/README.md'],
@@ -75,7 +83,7 @@ export default defineConfig({
     }
   },
   themeConfig: {
-    logo: '/logo.svg',
+    logo: `/${logo}`,
     nav: [
       { text: '指南', link: '/guide/quick-start' },
       { text: '真机测试', link: '/guide/device-testing' },

@@ -11,17 +11,13 @@
  */
 import DefaultTheme from 'vitepress/theme'
 import H5Preview from './H5Preview.vue'
-import { useRoute } from 'vitepress'
+import { useData } from 'vitepress'
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 
-const route = useRoute()
-
-/** 当前是否组件文档页（/components/button 或 /components/button.html） */
-const isComponentPage = computed(() => /^\/components\/[^/]+\/?$/.test(route.path))
-
-const slug = computed(() =>
-  route.path.replace(/^\/components\//, '').replace(/\.html$/, '')
-)
+// 页面源路径不含 GitHub Pages 的部署前缀，直达和站内切换使用同一组件名。
+const { page } = useData()
+const slug = computed(() => page.value.relativePath.match(/^components\/([^/]+)\.md$/)?.[1] || '')
+const isComponentPage = computed(() => Boolean(slug.value))
 
 /** body 挂类名，供 preview.css 加宽右侧栏（SSR 无 document，仅客户端执行） */
 function syncBodyClass() {

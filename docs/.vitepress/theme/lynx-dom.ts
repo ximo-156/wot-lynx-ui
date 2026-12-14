@@ -24,6 +24,7 @@
  */
 import {
   createRenderer,
+  patchProp as patchDomProp,
   type App,
   type Component,
   type RendererElement,
@@ -262,7 +263,7 @@ export function normalizeClass(value: unknown): string {
 }
 
 // ---------------------------------------------------------------------------
-// patchProp —— class / style / 事件 / 其余属性四类处理
+// patchProp —— class / style 委托 Vue DOM；事件 / 其余属性由预览适配
 // ---------------------------------------------------------------------------
 function patchProp(
   el: AnyEl,
@@ -283,7 +284,8 @@ function patchProp(
   }
 
   if (key === 'class') {
-    el.className = normalizeClass(nextValue)
+    // Vue 合并 Transition 写入的 _vtc 类，不能用 className 整体覆盖。
+    patchDomProp(el, key, _prevValue, nextValue)
     return
   }
 
@@ -299,16 +301,9 @@ function patchProp(
   }
 
   if (key === 'style') {
-    if (!nextValue || typeof nextValue === 'string') {
-      el.style.cssText = (nextValue as string) || ''
-    } else {
-      // 对象语法：先清空旧声明再整体下发，避免残留（Lynx SetStyle 为逐属性
-      // 合并语义，但 DOM 上按 key 删除更符合直觉）
-      el.removeAttribute('style')
-      for (const [k, v] of Object.entries(nextValue as Record<string, unknown>)) {
-        if (v != null && v !== false) el.style.setProperty(toKebab(k), String(v))
-      }
-    }
+    // Vue 的 patchStyle 感知 v-show 的 _vod/_vsh 状态；整体清空再写会
+    // 在关闭后的任意样式刷新中把 display:none 覆盖回显示态。
+    patchDomProp(el, key, _prevValue, nextValue)
     return
   }
 
@@ -334,10 +329,6 @@ function patchProp(
     }
   }
   el.setAttribute(key, nextValue === true ? '' : String(nextValue))
-}
-
-function toKebab(key: string): string {
-  return key.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)
 }
 
 // ---------------------------------------------------------------------------
