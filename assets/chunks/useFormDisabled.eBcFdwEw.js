@@ -1,0 +1,1 @@
+import{h as t}from"./theme.B8DPFJ2Q.js";import{L as s,h as a}from"./framework.BK0MdBkJ.js";const l=Symbol("wd-form"),d=Symbol("wd-form-item-disabled");function u(r){const e=s(l,null),o=s(d,null);return a(()=>r.disabled?!0:o&&t(o.disabled.value)?o.disabled.value:!!(e!=null&&e.props.disabled))}export{l as F,d as a,u};

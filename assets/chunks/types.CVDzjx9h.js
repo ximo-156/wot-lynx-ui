@@ -1,0 +1,1 @@
+import{b as a,a as e,m as o,d as s}from"./theme.B8DPFJ2Q.js";const r=Symbol("wd-collapse"),m={...a,customMoreSlotClass:s(""),modelValue:{type:[String,Array,Boolean],default:void 0},accordion:o(!1),viewmore:o(!1),useMoreSlot:o(!1),lineNum:e(2)};export{r as C,m as c};
