@@ -1,4 +1,11 @@
-/* VitePress link/focus colors adapt to its own theme. White-text CTA fills stay deep. */
+/* ===========================================================================
+ * wot-lynx-ui 文档站主题补充
+ *
+ * 只补充默认 VitePress 主题的品牌、目录与正文细节；预览画布相关样式在
+ * preview.css / H5Preview.vue 中，组件自身的样式由组件库提供。
+ * =========================================================================== */
+
+/* ---- 品牌色与基础变量 ---------------------------------------------------- */
 :root {
   color-scheme: light;
   --vp-c-brand-1: var(--wot-brand-7);
@@ -7,10 +14,383 @@
   --vp-c-brand-soft: var(--wot-brand-opac);
   --vp-button-brand-hover-bg: var(--wot-brand-8);
   --vp-button-brand-active-bg: var(--wot-brand-9);
+  --vp-sidebar-width: 288px;
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #5f48d9 20%, #9a89ff 85%);
+  --vp-home-hero-image-background-image: linear-gradient(-45deg, #755ffe 40%, #c4b5fd 100%);
+  --vp-home-hero-image-filter: blur(44px);
 }
 
 :root.dark {
   color-scheme: dark;
   --vp-c-brand-1: var(--wot-brand-5);
   --vp-c-brand-2: var(--wot-brand-4);
+  --vp-c-brand-3: var(--wot-brand-6);
+  --vp-home-hero-name-background: linear-gradient(120deg, #9a89ff 20%, #d8d1ff 85%);
+}
+
+/* 五个组件分类的识别色（亮暗主题下都保持可读） */
+[data-category='basic'] { --wd-cat-color: #6d5efc; }
+[data-category='navigation'] { --wd-cat-color: #2563eb; }
+[data-category='form'] { --wd-cat-color: #0d9488; }
+[data-category='feedback'] { --wd-cat-color: #d97706; }
+[data-category='display'] { --wd-cat-color: #db2777; }
+
+.dark [data-category='basic'] { --wd-cat-color: #a99bff; }
+.dark [data-category='navigation'] { --wd-cat-color: #7aa7ff; }
+.dark [data-category='form'] { --wd-cat-color: #5eead4; }
+.dark [data-category='feedback'] { --wd-cat-color: #fbbf24; }
+.dark [data-category='display'] { --wd-cat-color: #f9a8d4; }
+
+/* ---- 首页 ---------------------------------------------------------------- */
+.VPHome {
+  overflow: hidden;
+}
+
+.VPHomeHero .name {
+  letter-spacing: -0.02em;
+}
+
+.VPHomeHero .text {
+  letter-spacing: -0.02em;
+}
+
+.VPHome .VPFeature {
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.VPHome .VPFeature:hover {
+  border-color: var(--vp-c-brand-1);
+  box-shadow: var(--vp-shadow-2);
+  transform: translateY(-2px);
+}
+
+.VPHome .vp-doc {
+  padding-top: 8px;
+}
+
+.VPHome .vp-doc h2 {
+  margin-bottom: 8px;
+  padding-top: 0;
+  border-top: none;
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+
+.VPHome .vp-doc h2 + p {
+  color: var(--vp-c-text-2);
+}
+
+.VPHome .vp-doc > p:last-child {
+  margin-top: 8px;
+  font-weight: 500;
+}
+
+/* ---- 侧边栏 -------------------------------------------------------------- */
+/* 侧边栏顶部的「组件总览」入口 */
+.wd-sidebar-top {
+  margin-bottom: 14px;
+}
+
+.wd-sidebar-top__overview {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  text-decoration: none;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+}
+
+.wd-sidebar-top__overview:hover {
+  border-color: var(--vp-c-brand-2);
+  color: var(--vp-c-brand-1);
+}
+
+.wd-sidebar-top__overview.is-active {
+  border-color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+}
+
+.wd-sidebar-top__icon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--vp-c-brand-1);
+}
+
+.wd-sidebar-top__label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.wd-sidebar-top__count {
+  flex: none;
+  min-width: 26px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--vp-c-default-soft);
+  color: var(--vp-c-text-2);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-align: center;
+}
+
+.wd-sidebar-top__overview.is-active .wd-sidebar-top__count {
+  background: var(--vp-c-bg);
+  color: var(--vp-c-brand-1);
+}
+
+/* 分类分组标题 + 数量徽标 */
+.VPSidebar .VPSidebarItem.level-0 {
+  padding-bottom: 16px;
+}
+
+.VPSidebar .group + .group {
+  padding-top: 12px;
+}
+
+.VPSidebar .VPSidebarItem.level-0 > .item > .text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+  letter-spacing: 0.06em;
+  color: var(--vp-c-text-3);
+}
+
+.VPSidebar .wd-sidebar-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--vp-c-default-soft);
+  color: var(--vp-c-text-2);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.VPSidebar .VPSidebarItem.level-0.has-active > .item .wd-sidebar-count {
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+}
+
+/* 组件条目：英文名 + 中文名，悬浮/选中态使用浅色胶囊 */
+.VPSidebar .VPSidebarItem.level-1 > .item > .indicator {
+  display: none;
+}
+
+.VPSidebar .VPSidebarItem.level-1 > .item > .link {
+  margin-inline: -10px;
+}
+
+.VPSidebar .VPSidebarItem.level-1 > .item > .link > .text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--vp-c-text-2);
+  transition: background-color 0.18s, color 0.18s;
+}
+
+.VPSidebar .VPSidebarItem.level-1 .wd-sidebar-zh {
+  font-size: 12px;
+  color: var(--vp-c-text-3);
+  white-space: nowrap;
+  transition: color 0.18s;
+}
+
+.VPSidebar .VPSidebarItem.level-1 > .item > .link:hover > .text {
+  background: var(--vp-c-default-soft);
+  color: var(--vp-c-text-1);
+}
+
+.VPSidebar .VPSidebarItem.level-1 > .item > .link:hover .wd-sidebar-zh {
+  color: var(--vp-c-text-2);
+}
+
+.VPSidebar .VPSidebarItem.level-1.is-active > .item > .link > .text {
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+
+.VPSidebar .VPSidebarItem.level-1.is-active .wd-sidebar-zh {
+  color: var(--vp-c-brand-1);
+  opacity: 0.82;
+}
+
+/* 侧边栏滚动条 */
+.VPSidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.VPSidebar::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--vp-c-divider);
+}
+
+.VPSidebar::-webkit-scrollbar-thumb:hover {
+  background: var(--vp-c-text-3);
+}
+
+/* ---- 组件文档页 ---------------------------------------------------------- */
+.wd-component-page .vp-doc h1 {
+  margin-bottom: 12px;
+  font-size: clamp(28px, 4vw, 36px);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.wd-component-page .vp-doc h2 {
+  margin-top: 40px;
+}
+
+.wd-component-page .vp-doc table {
+  width: 100%;
+  margin: 16px 0 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wd-component-page .vp-doc th {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.wd-component-page .vp-doc td {
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.wd-component-page .vp-doc td:first-child code {
+  color: var(--vp-c-brand-1);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.wd-component-page .vp-doc tbody tr:hover {
+  background: var(--vp-c-default-soft);
+}
+
+/* 组件标题下的元信息条（ComponentMeta.vue） */
+.wd-comp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 14px 0 8px;
+  padding: 11px 14px;
+  border: 1px solid var(--vp-c-divider);
+  border-left: 3px solid var(--wd-cat-color, var(--vp-c-brand-1));
+  border-radius: 12px;
+  background: var(--vp-c-bg-soft);
+}
+
+.wd-comp-meta__category {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wd-cat-color, var(--vp-c-brand-1)) 14%, transparent);
+  color: var(--wd-cat-color, var(--vp-c-brand-1));
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.wd-comp-meta__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.wd-comp-meta__pair {
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+  white-space: nowrap;
+}
+
+.wd-comp-meta__pair code {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--vp-code-bg);
+  color: var(--vp-c-text-1);
+  font-size: 12.5px;
+}
+
+.wd-comp-meta__back {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--vp-c-text-3);
+  text-decoration: none;
+  transition: color 0.18s;
+}
+
+.wd-comp-meta__back:hover {
+  color: var(--vp-c-brand-1);
+}
+
+@media (max-width: 640px) {
+  .wd-comp-meta {
+    gap: 8px 12px;
+    padding: 10px 12px;
+  }
+
+  .wd-comp-meta__back {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+/* ---- 组件总览页 ---------------------------------------------------------- */
+.wd-catalog-page .vp-doc h1 {
+  margin-bottom: 10px;
+  font-size: clamp(28px, 4vw, 36px);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.wd-catalog-page .vp-doc > p {
+  max-width: 720px;
+  color: var(--vp-c-text-2);
+}
+
+/* 总览页没有右侧预览/大纲，把内容区放宽，让组件卡片多排一列 */
+.wd-catalog-page .VPDoc .content-container {
+  max-width: 920px;
+}
+
+@media (min-width: 1280px) {
+  .wd-catalog-page .VPDoc .content {
+    max-width: 984px;
+  }
 }

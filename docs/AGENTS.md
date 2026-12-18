@@ -8,7 +8,7 @@
 
 - [用户指南](<guide/>)是手写、入库的长期内容；真实消费方式、平台差异和示例要与公开源码一致。
 - 组件页 `docs/components/*.md` 由[gen-docs](<../scripts/gen-docs.mjs>)读取[meta](<../packages/ui/meta.json>)生成，不手改；要改属性说明时修改源码注释/类型，要改渲染格式时修改生成器。
-- [组件侧边栏](<.vitepress/components-sidebar.ts>)是入库生成物；`check:docs` 只验证它，不能证明文档 API 语义或示例正确。
+- [组件侧边栏与分类目录](<.vitepress/components-sidebar.ts>)是入库生成物（分类为 wot-ui 的基础 / 导航 / 录入 / 反馈 / 展示）；`check:docs` 只验证它，不能证明文档 API 语义或示例正确。
 - [ADR 索引](<adr/README.md>)给出决策现行状态；历史原文保留，修订说明/取代关系明确。不能将旧目标或撤销方案当当前强制规则。
 - [架构快照](<architecture/SNAPSHOT.md>)由脚本生成；历史研究稿/本地评审稿不是长期用户指南。文档与入库边界见[gitignore](<../.gitignore>)。
 
