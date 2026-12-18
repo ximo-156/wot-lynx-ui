@@ -33,7 +33,15 @@
  * ## 产物
  *
  *   docs/components/*.md                  （gitignore，docs:build 前自动生成）
+ *   docs/components/index.md              （组件总览页，同样自动生成）
  *   docs/.vitepress/components-sidebar.ts （入库，被 config.ts 引用）
+ *
+ * ## 组件分类
+ *
+ * 分类方式与 wot-ui 文档保持一致：基础 / 导航 / 录入 / 反馈 / 展示。
+ * 与 wot-ui 同名的组件沿用其归类；本库独有的组件按语义放入对应分类
+ * （父子组件始终同组）。CATEGORIES 是唯一分类来源，生成前断言 meta 中
+ * 每个组件恰好出现一次，避免漏项或重复。
  *
  * 侧边栏入库是因为 `config.ts` 直接 import 它；md 不入库是因为它是纯生成物，
  * 且 `docs:build` / `docs:dev` 的 pre 脚本会保证它存在。
@@ -167,6 +175,157 @@ const NAMES = {
   'wd-watermark': 'Watermark 水印'
 }
 
+/**
+ * 组件分类（参照 wot-ui 文档：基础 / 导航 / 录入 / 反馈 / 展示）。
+ *
+ * 组内顺序参考 wot-ui 的推荐顺序，本库独有的组件插到语义最近的邻居旁边。
+ * 父子组件（Tabs/Tab、Grid/GridItem 等）必须留在同一组；覆盖完整性在
+ * 主流程里断言。
+ */
+const CATEGORIES = [
+  {
+    id: 'basic',
+    text: '基础',
+    description: '按钮、图标、文本、单元格与布局容器等基础元素。',
+    items: [
+      'wd-button',
+      'wd-icon',
+      'wd-text',
+      'wd-row',
+      'wd-col',
+      'wd-cell',
+      'wd-cell-group',
+      'wd-fab',
+      'wd-transition',
+      'wd-resize',
+      'wd-config-provider',
+      'wd-root-portal'
+    ]
+  },
+  {
+    id: 'navigation',
+    text: '导航',
+    description: '页面导航、标签切换与位置索引类组件。',
+    items: [
+      'wd-navbar',
+      'wd-navbar-capsule',
+      'wd-tabbar',
+      'wd-tabbar-item',
+      'wd-tabs',
+      'wd-tab',
+      'wd-segmented',
+      'wd-sidebar',
+      'wd-sidebar-item',
+      'wd-pagination',
+      'wd-index-bar',
+      'wd-index-anchor',
+      'wd-backtop',
+      'wd-tour'
+    ]
+  },
+  {
+    id: 'form',
+    text: '录入',
+    description: '表单、输入、选择、日期与上传等数据录入组件。',
+    items: [
+      'wd-form',
+      'wd-form-item',
+      'wd-input',
+      'wd-textarea',
+      'wd-password-input',
+      'wd-keyboard',
+      'wd-input-number',
+      'wd-search',
+      'wd-checkbox',
+      'wd-checkbox-group',
+      'wd-radio',
+      'wd-radio-group',
+      'wd-switch',
+      'wd-rate',
+      'wd-slider',
+      'wd-picker',
+      'wd-picker-view',
+      'wd-select-picker',
+      'wd-cascader',
+      'wd-calendar',
+      'wd-calendar-view',
+      'wd-datetime-picker',
+      'wd-datetime-picker-view',
+      'wd-upload',
+      'wd-signature',
+      'wd-slide-verify',
+      'wd-address-edit',
+      'wd-submit-bar'
+    ]
+  },
+  {
+    id: 'feedback',
+    text: '反馈',
+    description: '弹层、提示、加载与操作反馈类组件。',
+    items: [
+      'wd-popup',
+      'wd-overlay',
+      'wd-dialog',
+      'wd-action-sheet',
+      'wd-share-sheet',
+      'wd-drop-menu',
+      'wd-drop-menu-item',
+      'wd-popover',
+      'wd-tooltip',
+      'wd-floating-panel',
+      'wd-loading',
+      'wd-progress',
+      'wd-circle',
+      'wd-toast',
+      'wd-notify',
+      'wd-notice-bar',
+      'wd-swipe-action',
+      'wd-sort-button',
+      'wd-empty',
+      'wd-count-down',
+      'wd-count-to'
+    ]
+  },
+  {
+    id: 'display',
+    text: '展示',
+    description: '头像、标签、卡片、列表容器与媒体等展示类组件。',
+    items: [
+      'wd-avatar',
+      'wd-avatar-group',
+      'wd-badge',
+      'wd-tag',
+      'wd-card',
+      'wd-divider',
+      'wd-gap',
+      'wd-grid',
+      'wd-grid-item',
+      'wd-collapse',
+      'wd-collapse-item',
+      'wd-steps',
+      'wd-step',
+      'wd-sticky',
+      'wd-sticky-box',
+      'wd-skeleton',
+      'wd-loadmore',
+      'wd-pull-refresh',
+      'wd-img',
+      'wd-image-preview',
+      'wd-video-preview',
+      'wd-img-cropper',
+      'wd-swiper',
+      'wd-swiper-nav',
+      'wd-table',
+      'wd-table-column',
+      'wd-watermark',
+      'wd-bar-code',
+      'wd-qr-code',
+      'wd-curtain',
+      'wd-coupon'
+    ]
+  }
+]
+
 /** `update:*` 的说明是 Vue 的 v-model 协议语义，不是业务猜测 */
 const EVENT_NOTES = {
   'update:modelValue': 'v-model 双向绑定的值更新',
@@ -179,6 +338,23 @@ const pascal = (name) =>
     .split('-')
     .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
     .join('')
+
+const escapeHtml = (value) =>
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+
+/** 'Button 按钮' → { name: 'Button', title: '按钮' }；没有空格时整体作为英文名 */
+function splitTitle(full) {
+  const index = full.indexOf(' ')
+  if (index === -1) return { name: full, title: '' }
+  return { name: full.slice(0, index), title: full.slice(index + 1) }
+}
+
+/** 生成 TypeScript 单引号字符串字面量 */
+const quote = (value) => `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
 
 // ---------------------------------------------------------------------------
 // 渲染（转义集中在这里，不污染 meta）
@@ -286,9 +462,17 @@ function renderSlots(slots) {
 function genDoc(name, comp) {
   const full = NAMES[name] ?? pascal(name)
   const cn = full.split(' ').slice(1).join(' ') || pascal(name)
-  const lines = [`# ${full}`, '']
-
-  lines.push(`组件导入名：\`${pascal(name)}\`，模板中使用 \`<${pascal(name)}>\`。`, '')
+  const lines = [
+    '---',
+    'pageClass: wd-component-page',
+    'outline: [2, 3]',
+    '---',
+    '',
+    `# ${full}`,
+    '',
+    '<ComponentMeta />',
+    ''
+  ]
   lines.push('## 介绍', '')
   lines.push(
     `${cn}组件，基于 Vue Lynx 原生实现；API 以本项目源码与契约为准，样式使用本项目的 \`--wot-*\` 设计令牌。`
@@ -312,14 +496,79 @@ function genDoc(name, comp) {
 }
 
 /**
- * 侧边栏。这是组件清单的**第三份拷贝**（另两份是 meta 与 barrel），
- * 手写必然漂移——改动前它写着「全部组件（101 个）」，而 meta 已有 106 个，
- * 且缺 5 个组件的条目（点进去 404）。改为生成。
+ * 组件目录：分类 + 每项的英文名 / 中文名 / 链接。
+ * 侧边栏与组件总览页都从这里派生，避免出现第二份手写清单。
  */
-function renderSidebar(names) {
+function buildCatalog(names) {
+  const categoryOf = new Map()
+  for (const category of CATEGORIES) {
+    for (const name of category.items) {
+      if (categoryOf.has(name)) {
+        console.error(`✖ 组件 ${name} 同时出现在分类 ${categoryOf.get(name)} 与 ${category.id}`)
+        process.exit(1)
+      }
+      categoryOf.set(name, category.id)
+    }
+  }
+
+  const unclassified = names.filter((name) => !categoryOf.has(name))
+  const ghost = [...categoryOf.keys()].filter((name) => !names.includes(name))
+  if (unclassified.length > 0 || ghost.length > 0) {
+    if (unclassified.length > 0) {
+      console.error(`✖ 以下 ${unclassified.length} 个组件未分类：${unclassified.join(', ')}`)
+    }
+    if (ghost.length > 0) {
+      console.error(`✖ CATEGORIES 里有 ${ghost.length} 个组件在 meta 中不存在：${ghost.join(', ')}`)
+    }
+    process.exit(1)
+  }
+
+  return CATEGORIES.map((category) => ({
+    id: category.id,
+    text: category.text,
+    description: category.description,
+    count: category.items.length,
+    items: category.items.map((name) => {
+      const full = NAMES[name] ?? pascal(name)
+      const { name: en, title } = splitTitle(full)
+      return {
+        id: name,
+        name: en,
+        title,
+        text: full,
+        link: `/components/${name.replace(/^wd-/, '')}`,
+        category: category.id
+      }
+    })
+  }))
+}
+
+/**
+ * 侧边栏（组件页分组）。这是组件清单的**第三份拷贝**（另两份是 meta 与 barrel），
+ * 手写必然漂移——旧版写着「全部组件（101 个）」而 meta 已有 106 个。改为生成，
+ * 并按 wot-ui 的五个分类分组；分组标题里的计数与条目文案由 CSS 美化。
+ */
+function renderSidebar(categories) {
   const lines = [
     '// 由 scripts/gen-docs.mjs 生成，勿手改。',
-    '// 数据源：packages/ui/meta.json（组件清单）+ scripts/gen-docs.mjs 的 NAMES（中文名）。',
+    '// 数据源：packages/ui/meta.json（组件清单）+ scripts/gen-docs.mjs 的 NAMES（中文名）与 CATEGORIES（分类）。',
+    '',
+    'export interface ComponentCatalogItem {',
+    '  id: string',
+    '  name: string',
+    '  title: string',
+    '  text: string',
+    '  link: string',
+    '  category: string',
+    '}',
+    '',
+    'export interface ComponentCategory {',
+    '  id: string',
+    '  text: string',
+    '  description: string',
+    '  count: number',
+    '  items: ComponentCatalogItem[]',
+    '}',
     '',
     'export interface ComponentSidebarGroup {',
     '  text: string',
@@ -327,16 +576,61 @@ function renderSidebar(names) {
     '  items: { text: string; link: string }[]',
     '}',
     '',
-    'export const componentsSidebar: ComponentSidebarGroup = {',
-    `  text: '全部组件（${names.length} 个）',`,
-    '  collapsed: false,',
-    '  items: ['
+    'export const componentCategories: ComponentCategory[] = ['
   ]
-  for (const name of names) {
-    const text = (NAMES[name] ?? pascal(name)).replace(/'/g, "\\'")
-    lines.push(`    { text: '${text}', link: '/components/${name.replace(/^wd-/, '')}' },`)
+
+  for (const category of categories) {
+    lines.push('  {')
+    lines.push(`    id: ${quote(category.id)},`)
+    lines.push(`    text: ${quote(category.text)},`)
+    lines.push(`    description: ${quote(category.description)},`)
+    lines.push(`    count: ${category.count},`)
+    lines.push('    items: [')
+    for (const item of category.items) {
+      lines.push(
+        `      { id: ${quote(item.id)}, name: ${quote(item.name)}, title: ${quote(item.title)}, text: ${quote(item.text)}, link: ${quote(item.link)}, category: ${quote(item.category)} },`
+      )
+    }
+    lines.push('    ]')
+    lines.push('  },')
   }
-  lines.push('  ]', '}', '')
+  lines.push(']', '')
+
+  lines.push('export const componentsSidebar: ComponentSidebarGroup[] = [')
+  for (const category of categories) {
+    lines.push('  {')
+    lines.push(
+      `    text: ${quote(`${escapeHtml(category.text)} <span class="wd-sidebar-count">${category.count}</span>`)},`
+    )
+    lines.push('    collapsed: false,')
+    lines.push('    items: [')
+    for (const item of category.items) {
+      const text = `${escapeHtml(item.name)} <span class="wd-sidebar-zh">${escapeHtml(item.title)}</span>`
+      lines.push(`      { text: ${quote(text)}, link: ${quote(item.link)} },`)
+    }
+    lines.push('    ]')
+    lines.push('  },')
+  }
+  lines.push(']', '')
+  return lines.join('\n')
+}
+
+/** 组件总览页（docs/components/index.md），由 Theme 里的 ComponentCatalog 渲染交互目录 */
+function renderCatalogPage(categories) {
+  const total = categories.reduce((sum, category) => sum + category.count, 0)
+  const lines = [
+    '---',
+    'pageClass: wd-catalog-page',
+    'aside: false',
+    'outline: false',
+    '---',
+    '',
+    '# 组件总览',
+    '',
+    `共 ${total} 个组件，分为基础、导航、录入、反馈、展示五类。可以按分类筛选或直接搜索组件名；点击卡片进入对应的组件文档。`,
+    ''
+  ]
+  lines.push('<ComponentCatalog />', '')
   return lines.join('\n')
 }
 
@@ -349,6 +643,7 @@ if (!existsSync(META_PATH)) {
 }
 const meta = JSON.parse(readFileSync(META_PATH, 'utf8'))
 const allNames = Object.keys(meta).sort()
+const categories = buildCatalog(allNames)
 
 // NAMES 必须全覆盖：缺一个就退出，避免标题悄悄退化成裸 PascalCase
 const missingNames = allNames.filter((n) => !NAMES[n])
@@ -369,7 +664,7 @@ const only = argv.filter((a) => !a.startsWith('--'))
 const targets = only.length > 0 ? allNames.filter((n) => only.includes(n)) : allNames
 
 // 侧边栏永远全量生成（即使只重生成部分文档）
-const sidebar = renderSidebar(allNames)
+const sidebar = renderSidebar(categories)
 
 if (checkMode) {
   // 只有侧边栏入库，md 是纯生成物（见文件头）。所以 --check 只校验侧边栏。
@@ -391,6 +686,7 @@ if (checkMode) {
     writeFileSync(path.join(DOCS_DIR, fileName), md)
   }
 
+  writeFileSync(path.join(DOCS_DIR, 'index.md'), renderCatalogPage(categories))
   writeFileSync(SIDEBAR_PATH, sidebar)
 
   const propCount = allNames.reduce((n, name) => n + meta[name].props.length, 0)

@@ -10,7 +10,7 @@
 | 组件 CSS/主题入口 | SCSS 与构建入口清单 | [build-css](<build-css.mjs>) |
 | dist 入口桥接层 | 源码根、barrel 与包分发契约 | [build-dist](<build-dist.mjs>) |
 | 组件 API meta | props 对象/JSDoc、SFC、组件族声明 | [gen-meta](<gen-meta.mjs>) |
-| 组件文档/侧边栏 | meta 与中文名称表 | [gen-docs](<gen-docs.mjs>) |
+| 组件文档/侧边栏/分类目录 | meta、中文名称表与分类表 | [gen-docs](<gen-docs.mjs>) |
 | 依赖规则/基线 | 实际 import 与[families](<../docs/architecture/families.json>) | [analyze-deps](<analyze-deps.mjs>)、[review-lint](<review-lint.mjs>) |
 | 架构快照 | 源码统计及已有依赖基线 | [gen-snapshot](<gen-snapshot.mjs>) |
 
