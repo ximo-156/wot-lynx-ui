@@ -1,0 +1,1 @@
+import{b as e,a as o,m as a,e as r,a1 as s}from"./theme.BiTN2w2b.js";const l=Symbol("wd-tabbar"),m={...e,modelValue:s(0),fixed:a(!1),bordered:a(!1),safeAreaInsetBottom:a(!1),shape:r("default"),activeColor:String,inactiveColor:String,placeholder:a(!1),zIndex:o(10),beforeChange:Function};export{l as T,m as t};
