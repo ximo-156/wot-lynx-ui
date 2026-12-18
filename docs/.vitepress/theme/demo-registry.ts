@@ -69,6 +69,11 @@ const CASCADER_OPTIONS = [
   { value: 'js', text: '江苏省', children: [{ value: 'nj', text: '南京市' }] }
 ]
 
+const SAMPLE_COUPONS = [
+  { id: 1, name: '满 100 减 20', value: 20, unit: 'yuan', condition: '满 100 元可用', reason: '2026.10.01 - 2026.12.31' },
+  { id: 2, name: '8 折优惠', value: 8, unit: 'discount', condition: '满 200 元可用', reason: '2026.10.01 - 2026.12.31' }
+]
+
 /** 兜底演示规格：props 示例值 / 父组件包裹 / 默认插槽文本 */
 interface FallbackSpec {
   trigger?: string
@@ -78,6 +83,8 @@ interface FallbackSpec {
   wrapProps?: Record<string, unknown>
   /** 默认插槽文本 */
   childText?: string
+  /** 兜底演示根容器的布局样式（需要固定高度的组件，如下拉刷新） */
+  containerStyle?: Record<string, string>
 }
 
 const FALLBACK_SPECS: Record<string, FallbackSpec> = {
@@ -95,7 +102,11 @@ const FALLBACK_SPECS: Record<string, FallbackSpec> = {
   cascader: { props: { visible: true, options: CASCADER_OPTIONS, title: '级联选择' } },
   'img-cropper': { trigger: '打开图片裁剪', props: { modelValue: true, imgSrc: PLACEHOLDER_IMG } },
   notify: { trigger: '显示通知', props: { visible: true, duration: 0, closable: true, message: '消息通知', type: 'primary' } },
-  'floating-panel': { props: { height: 200 }, childText: '浮动面板内容（可拖拽）' },
+  'floating-panel': {
+    // 组件会把 height 吸附到最近的锚点；只传 height 不传 anchors 会被吸到默认 100。
+    props: { height: 280, anchors: [120, 200, 280] },
+    childText: '浮动面板内容（可拖拽）'
+  },
   popover: { props: { content: '气泡内容' }, childText: '点我弹出' },
   tooltip: { props: { content: '文字提示' }, childText: '点我提示' },
   // ---- 数据驱动类 ----
@@ -103,15 +114,9 @@ const FALLBACK_SPECS: Record<string, FallbackSpec> = {
   'calendar-view': { props: { modelValue: Date.now() } },
   'datetime-picker-view': { props: { modelValue: Date.now() } },
   'swiper-nav': {
-    props: {
-      items: [
-        { icon: 'home', title: '首页' },
-        { icon: 'camera', title: '相机' },
-        { icon: 'picture', title: '图片' },
-        { icon: 'user', title: '我的' }
-      ]
-    }
+    props: { current: 1, total: 4, showControls: true, type: 'dots' }
   },
+  coupon: { props: { coupons: SAMPLE_COUPONS, chosenCoupon: 0 } },
   'sort-button': { props: { title: '价格', modelValue: 0 } },
   backtop: { props: { scrollTop: 200, top: 60, text: '顶部', shape: 'square' } },
   'count-to': { props: { startVal: 0, endVal: 2024, duration: 2000 } },
@@ -120,6 +125,10 @@ const FALLBACK_SPECS: Record<string, FallbackSpec> = {
   watermark: { props: { content: 'wot-lynx-ui' } },
   loadmore: { props: { state: 'loading' } },
   'bar-code': { props: { text: '1234567890128', width: 180, height: 60 } },
+  'pull-refresh': {
+    childText: '下拉刷新内容（向下拖动）',
+    containerStyle: { height: '200px' }
+  },
   // ---- 需要插槽子节点 ----
   'root-portal': { childText: '根节点容器内容（弹层挂载点）' },
   'sticky-box': { childText: '粘性容器内容' },
@@ -250,7 +259,7 @@ export function createGenericDemo(slug: string): Component {
             : innerNode()
           const trigger = Button && h(Button, { type: 'primary', size: 'small', onTap: () => { this.open = true } },
             { default: () => spec.trigger })
-          return h('view', { class: 'wd-h5-generic' }, [trigger, node])
+          return h('view', { class: 'wd-h5-generic', style: spec.containerStyle }, [trigger, node])
         }
       } as Component
     },

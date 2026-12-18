@@ -14,7 +14,9 @@ const props = defineProps<{ name: string }>()
 const slug = computed(() => props.name)
 // 预览主题与文档外观共用 isDark，切换文档外观或预览里的浅色/深色按钮两边都会同步。
 const { isDark } = useData()
-const theme = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 'light'))
+// SSR 拿不到 localStorage 中的外观偏好，先按浅色渲染，挂载后再跟随 isDark，避免水合不一致。
+const themeReady = ref(false)
+const theme = computed<'light' | 'dark'>(() => (themeReady.value && isDark.value ? 'dark' : 'light'))
 const themeClass = computed(() => `wot-theme-${theme.value}`)
 
 function setTheme(value: 'light' | 'dark') {
@@ -147,6 +149,7 @@ watch(mode, async value => {
 watch([slug, mode, activeSize, reloadKey], mountDemo, { flush: 'post' })
 onMounted(() => {
   mounted.value = true
+  themeReady.value = true
   syncWindow()
   window.addEventListener('resize', syncWindow)
   window.addEventListener('keydown', onKeydown)

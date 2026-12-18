@@ -112,14 +112,22 @@
 
 :where(.wd-h5-phone__screen, .wd-h5-desktop__screen) scroll-view[scroll-orientation='vertical'],
 :where(.wd-h5-phone__screen, .wd-h5-desktop__screen) scroll-view[scroll-y] {
+  flex-direction: column;
   overflow-x: hidden;
   overflow-y: auto;
 }
 
-:where(.wd-h5-phone__screen, .wd-h5-desktop__screen) scroll-view[scroll-orientation='horizontal'] {
+:where(.wd-h5-phone__screen, .wd-h5-desktop__screen) scroll-view[scroll-orientation='horizontal'],
+:where(.wd-h5-phone__screen, .wd-h5-desktop__screen) scroll-view[scroll-x]:not([scroll-y]) {
   flex-direction: row;
   overflow-x: auto;
   overflow-y: hidden;
+}
+
+/* 双向滚动容器（如表格可纵向滚动时）保留两个方向 */
+:where(.wd-h5-phone__screen, .wd-h5-desktop__screen) scroll-view[scroll-x][scroll-y] {
+  overflow-x: auto;
+  overflow-y: auto;
 }
 
 .wd-h5-phone__screen list,

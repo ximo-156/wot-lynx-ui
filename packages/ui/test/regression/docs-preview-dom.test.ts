@@ -46,6 +46,66 @@ describe('文档预览 DOM 适配', () => {
     }
   })
 
+  it('原生表单事件补齐 Lynx detail.value，输入后字数统计实时更新', async () => {
+    const value = ref('')
+    const details: unknown[] = []
+    const container = document.createElement('div')
+    const app = createLynxApp({
+      setup: () => () => h('view', null, [
+        h('textarea', {
+          value: value.value,
+          onInput: (event: any) => {
+            details.push(event.detail)
+            // 与 wd-textarea 的 handleInput 一样按 Lynx 的 detail.value 取值
+            value.value = event.detail?.value ?? ''
+          }
+        }),
+        h('text', { class: 'wd-textarea__count' }, `${Array.from(value.value).length}/50`)
+      ])
+    })
+    app.mount(container)
+    try {
+      const textarea = container.querySelector('textarea')!
+      textarea.value = '持续改善'
+      textarea.dispatchEvent(new InputEvent('input', { bubbles: true }))
+      await nextTick()
+
+      expect(details).toEqual([{ value: '持续改善', cursor: 4 }])
+      expect(textarea.value).toBe('持续改善')
+      expect(container.querySelector('.wd-textarea__count')?.textContent).toBe('4/50')
+    } finally {
+      app.unmount()
+    }
+  })
+
+  it('将 Lynx 的 svg content 渲染为 SVG 命名空间下的真实图形', async () => {
+    const content = ref(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#000"/></svg>'
+    )
+    const container = document.createElement('div')
+    const app = createLynxApp({
+      setup: () => () => h('svg', {
+        class: 'wd-preview-svg',
+        content: content.value,
+        style: { width: '12px', height: '12px' }
+      })
+    })
+    app.mount(container)
+    try {
+      const svg = container.querySelector('svg')!
+      expect(svg.namespaceURI).toBe('http://www.w3.org/2000/svg')
+      expect(svg.getAttribute('class')).toBe('wd-preview-svg')
+      expect(svg.querySelector('rect')?.namespaceURI).toBe('http://www.w3.org/2000/svg')
+
+      content.value = '<svg xmlns="http://www.w3.org/2000/svg"><circle cx="5" cy="5" r="4"/></svg>'
+      await nextTick()
+      expect(svg.querySelector('circle')).not.toBeNull()
+      expect(svg.querySelector('rect')).toBeNull()
+    } finally {
+      app.unmount()
+    }
+  })
+
   it('过渡期间更新 class 和关闭后的 style 不会让遮罩残留', async () => {
     vi.useFakeTimers()
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>

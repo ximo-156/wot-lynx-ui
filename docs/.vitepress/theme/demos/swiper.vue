@@ -13,9 +13,9 @@ const slide = (text: string, bg: string) =>
   )
 
 const list = ref([
-  { url: slide('第一张', '#7F5CFF'), text: '1' },
-  { url: slide('第二张', '#00A06D'), text: '2' },
-  { url: slide('第三张', '#C97F10'), text: '3' }
+  { value: slide('第一张', '#7F5CFF'), text: '1' },
+  { value: slide('第二张', '#00A06D'), text: '2' },
+  { value: slide('第三张', '#C97F10'), text: '3' }
 ])
 
 const current = ref(0)

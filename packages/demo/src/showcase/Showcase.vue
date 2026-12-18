@@ -159,8 +159,8 @@ const tableData = ref([
   { name: '李四', age: 34, city: '上海' }
 ])
 const swiperList2 = ref([
-  { url: demoImage, text: '1' },
-  { url: demoImage, text: '2' }
+  { value: demoImage, text: '1' },
+  { value: demoImage, text: '2' }
 ])
 const dialogRef = ref<any>(null)
 const actionSheetRef = ref<any>(null)

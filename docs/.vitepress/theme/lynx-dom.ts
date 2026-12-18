@@ -81,6 +81,38 @@ const EVENT_STORE = '__wdH5Events'
 
 type AnyEl = RendererElement & Record<string, any>
 
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
+
+/**
+ * 原生表单控件事件的 detail 补齐。
+ *
+ * Lynx 的 input / textarea 事件把输入值放在 `event.detail.value`（还有
+ * `cursor`）上，组件（wd-textarea 字数统计、wd-input、wd-search…）都按这个
+ * 形状取值。浏览器原生的 InputEvent / FocusEvent 却继承 UIEvent，`detail`
+ * 是只读数字 0——不补齐就会出现「输入框里已有文字，字数统计仍是 0」。
+ */
+const FORM_CONTROL_EVENTS = new Set(['input', 'change', 'focus', 'blur', 'confirm'])
+
+function withFormControlDetail(el: AnyEl, event: string, fn: (e: Event) => void) {
+  if (!FORM_CONTROL_EVENTS.has(event) || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return fn
+  return (e: Event) => {
+    const detail = (e as any).detail
+    // 已经带上对象型 detail 的调用方（测试/合成事件）保持原样。
+    if (!detail || typeof detail !== 'object') {
+      const target = e.target as HTMLInputElement | HTMLTextAreaElement
+      const value = target?.value ?? ''
+      let cursor = value.length
+      try {
+        if (typeof target?.selectionStart === 'number') cursor = target.selectionStart
+      } catch {
+        /* 部分 input type（number/email）读取 selectionStart 会抛错 */
+      }
+      Object.defineProperty(e, 'detail', { configurable: true, value: { value, cursor } })
+    }
+    fn(e)
+  }
+}
+
 function addEventListener(el: AnyEl, event: string, handler: any) {
   const store: Record<string, any> = (el[EVENT_STORE] ||= {})
   if (store[event]) el.removeEventListener(event, store[event])
@@ -104,6 +136,8 @@ function addEventListener(el: AnyEl, event: string, handler: any) {
       if (!('detail' in e)) Object.assign(e, { detail: { width: el.naturalWidth, height: el.naturalHeight } })
       fn(e)
     }
+  } else {
+    listener = withFormControlDetail(el, event, fn)
   }
   store[event] = listener
   el.addEventListener(event, listener)
@@ -283,7 +317,21 @@ function patchProp(
     return
   }
 
+  // Lynx 的 <svg> 通过 content 属性接收序列化 SVG 文本，由引擎解析绘制；
+  // 浏览器不识别这个属性，需要把内容写入 SVG 命名空间的元素才能显示。
+  if (key === 'content' && (el as Element).tagName?.toLowerCase() === 'svg') {
+    ;(el as Element).innerHTML = nextValue == null || nextValue === false ? '' : String(nextValue)
+    return
+  }
+
   if (key === 'class') {
+    // SVGElement 的 className 是只读 SVGAnimatedString，必须走 setAttribute。
+    if ((el as Element).namespaceURI === SVG_NAMESPACE) {
+      const classes = normalizeClass(nextValue)
+      if (classes) (el as Element).setAttribute('class', classes)
+      else (el as Element).removeAttribute('class')
+      return
+    }
     // Vue 合并 Transition 写入的 _vtc 类，不能用 className 整体覆盖。
     patchDomProp(el, key, _prevValue, nextValue)
     return
@@ -358,7 +406,12 @@ function insertStaticContent(
 const nodeOps: any = {
   insertStaticContent,
   // 通过 DOM API 创建的 <image> 是未知元素，不会像 HTML 解析器那样自动转为 img。
-  createElement: (tag: string): RendererElement => document.createElement(tag === 'image' ? 'img' : tag),
+  // <svg> 需要在 SVG 命名空间里创建，content 里的 rect/path 才会真正绘制。
+  createElement: (tag: string): RendererElement => {
+    if (tag === 'image') return document.createElement('img')
+    if (tag === 'svg') return document.createElementNS(SVG_NAMESPACE, 'svg')
+    return document.createElement(tag)
+  },
   createText: (text: string): RendererNode => document.createTextNode(text),
   createComment: (text: string): RendererNode => document.createComment(text),
   setText: (node: RendererNode, text: string) => {

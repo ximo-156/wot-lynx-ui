@@ -231,8 +231,8 @@ const longList = computed(() => Array.from({ length: 30 }, (_, i) => i + 1))
 // ---------- 7. 展示组件 ----------
 const tabValue = ref(0)
 const swiperList = ref([
-  { url: demoImage, text: '1' },
-  { url: demoImage, text: '2' }
+  { value: demoImage, text: '1' },
+  { value: demoImage, text: '2' }
 ])
 
 // ---------- 8. 主题与适配 ----------
