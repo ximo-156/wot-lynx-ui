@@ -1,1 +1,0 @@
-import{b as o,m as e,e as r}from"./theme.H24mdOO8.js";const a={...o,clickable:e(!1),square:e(!1),column:Number,border:e(!1),bgColor:r(""),gutter:Number,hoverClass:String,center:e(!0),direction:r("vertical"),reverse:e(!1),iconSize:String},t=Symbol("wd-grid");export{t as G,a as g};
