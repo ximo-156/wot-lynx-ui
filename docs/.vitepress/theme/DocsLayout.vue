@@ -13,15 +13,21 @@ import DefaultTheme from 'vitepress/theme'
 import H5Preview from './H5Preview.vue'
 import SidebarTop from './SidebarTop.vue'
 import { useData } from 'vitepress'
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, watch } from 'vue'
+import { setAppearance } from './appearance'
 
 // 页面源路径不含 GitHub Pages 的部署前缀，直达和站内切换使用同一组件名。
-const { page } = useData()
+const { page, isDark } = useData()
 const slug = computed(() => {
   const match = page.value.relativePath.match(/^components\/([^/]+)\.md$/)
   return match && match[1] !== 'index' ? match[1] : ''
 })
 const isComponentPage = computed(() => Boolean(slug.value))
+
+// 接管默认主题的外观开关：切换时让暗色从右上角扩散，并同步组件预览主题。
+provide('toggle-appearance', () => {
+  setAppearance(isDark, isDark.value ? 'light' : 'dark')
+})
 
 /** body 挂类名，供 preview.css 加宽右侧栏（SSR 无 document，仅客户端执行） */
 function syncBodyClass() {

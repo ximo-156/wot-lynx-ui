@@ -30,6 +30,21 @@
   --vp-home-hero-name-background: linear-gradient(120deg, #9a89ff 20%, #d8d1ff 85%);
 }
 
+/* 外观切换：由 appearance.ts 驱动新视图从右上角圆形扩散，仅保留新旧快照分层 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
 /* 五个组件分类的识别色（亮暗主题下都保持可读） */
 [data-category='basic'] { --wd-cat-color: #6d5efc; }
 [data-category='navigation'] { --wd-cat-color: #2563eb; }
