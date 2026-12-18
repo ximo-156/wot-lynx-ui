@@ -1,1 +1,0 @@
-import{_ as o}from"./wd-tag.vue_vue_type_script_setup_true_lang.BD58zoPI.js";import"./framework.Bs8eDxx_.js";import"./wd-icon.vue_vue_type_script_setup_true_lang.DWhK2MDc.js";import"./theme.BiTN2w2b.js";import"./theme.ChQmg_sl.js";import"./useGlobalConfig.DfINvaFE.js";import"./textSlot.CHoGGTac.js";import"./useTranslate.B_TCnl_L.js";export{o as default};
