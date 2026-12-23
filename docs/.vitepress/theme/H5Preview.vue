@@ -167,7 +167,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="wd-h5-preview" :class="`is-${mode}`" :data-status="status">
+  <div id="component-preview" class="wd-h5-preview" :class="`is-${mode}`" :data-status="status">
     <div class="wd-h5-preview__bar">
       <span class="wd-h5-preview__title"><span class="wd-h5-preview__dot" />组件预览</span>
       <span class="wd-h5-preview__name">{{ slug }}</span>

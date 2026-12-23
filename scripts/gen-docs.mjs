@@ -462,22 +462,28 @@ function renderSlots(slots) {
 function genDoc(name, comp) {
   const full = NAMES[name] ?? pascal(name)
   const cn = full.split(' ').slice(1).join(' ') || pascal(name)
+  const slug = name.replace(/^wd-/, '')
+  const usage = `../.vitepress/usage/${slug}.md`
+  const hasUsage = existsSync(path.resolve(DOCS_DIR, usage))
   const lines = [
     '---',
-    'pageClass: wd-component-page',
-    'outline: [2, 3]',
+    hasUsage ? `pageClass: wd-component-page wd-${slug}-page` : 'pageClass: wd-component-page',
+    hasUsage ? 'outline: false' : 'outline: [2, 3]',
     '---',
     '',
     `# ${full}`,
-    '',
-    '<ComponentMeta />',
     ''
   ]
-  lines.push('## 介绍', '')
-  lines.push(
-    `${cn}组件，基于 Vue Lynx 原生实现；API 以本项目源码与契约为准，样式使用本项目的 \`--wot-*\` 设计令牌。`
-  )
-  lines.push('')
+  if (hasUsage) {
+    // 手写用法由 VitePress 引入，下面的 API 表仍只读 meta。
+    lines.push(`<!--@include: ${usage}-->`, '')
+  } else {
+    lines.push('<ComponentMeta />', '', '## 介绍', '')
+    lines.push(
+      `${cn}组件，基于 Vue Lynx 原生实现；API 以本项目源码与契约为准，样式使用本项目的 \`--wot-*\` 设计令牌。`,
+      ''
+    )
+  }
 
   const hasProps = comp.props.length > 0
   if (hasProps || comp.events.length > 0 || comp.slots.length > 0) {
