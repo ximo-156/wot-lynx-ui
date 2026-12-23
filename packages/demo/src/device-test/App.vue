@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue-lynx'
-import { getSystemInfo, useSafeArea, useToast, usePageScrollLock, useQueue, VIEWPORT_BREAKPOINTS } from 'wot-lynx-ui'
+import { addUnit, getSystemInfo, useSafeArea, useToast, usePageScrollLock, useQueue, VIEWPORT_BREAKPOINTS } from 'wot-lynx-ui'
+import { useDemoDialog } from '../useDemoDialog'
 import { useDemoViewport } from '../useDemoViewport'
 
 import { testSections, totalItems, type TestItem } from './checklist'
@@ -152,8 +153,7 @@ const swipeTip = ref('左右横滑单元格，点击两侧按钮')
 const popupVisible = ref(false)
 const popupPosition = ref<'top' | 'bottom' | 'center'>('bottom')
 const overlayVisible = ref(false)
-const overlayEvent = ref('未触发')
-const dialogRef = ref<any>(null)
+const { dialogRef, dialogEvent: overlayEvent, showDialog } = useDemoDialog()
 const toast = useToast('device-test-toast')
 
 /**
@@ -180,42 +180,6 @@ function onPopupModel(value: boolean) {
   overlayEvent.value = `update:modelValue: ${value}`
 }
 
-function showAlert() {
-  // alert / confirm / prompt 都返回 Promise，**取消路径是 reject**
-  // （与 wot-ui 一致，fail 回调同样会触发）。不接 catch 时点「取消 / 关闭 /
-  // 遮罩」就是一个 unhandled rejection——真机上被 Sentry 记成
-  // USER_RUNTIME_ERROR（错误码 201/20100，message 为
-  // `unhandled rejection: {"action":"cancel"}`），清单页第 4 组因此判红。
-  dialogRef.value
-    ?.alert({
-      title: '提示',
-      msg: '这是一个对话框',
-      confirm: () => {
-        overlayEvent.value = 'dialog alert: confirm'
-      }
-    })
-    ?.catch(() => {
-      // 关闭 / 遮罩取消：本演示只关心确认分支
-    })
-}
-
-function showConfirm() {
-  dialogRef.value
-    ?.confirm({
-      title: '确认操作',
-      msg: '确定要执行该操作吗？',
-      confirm: (result: any) => {
-        overlayEvent.value = `dialog confirm: ${result.action}`
-      },
-      cancel: (result: any) => {
-        overlayEvent.value = `dialog cancel: ${result.action}`
-      }
-    })
-    ?.catch(() => {
-      // 回调里已记录取消结果，这里只负责吞掉 Promise 的 reject
-    })
-}
-
 // ---------- 5. 表单 ----------
 const keyboardVisible = ref(false)
 const payValue = ref('')
@@ -236,6 +200,10 @@ const swiperList = ref([
 ])
 
 // ---------- 8. 主题与适配 ----------
+const rpxWidth = computed(() => {
+  void viewportRevision.value
+  return addUnit('375rpx')
+})
 const safeAreaText = computed(() => {
   const area = insets.value
   const edge = (name: 'top' | 'bottom') => area.known[name] ? `${area[name]}px` : '原生 env（宿主未上报数值）'
@@ -409,8 +377,8 @@ const safeAreaText = computed(() => {
           <wd-button size="small" @tap="overlayVisible = true">Overlay 遮罩</wd-button>
         </view>
         <view class="row">
-          <wd-button size="small" @tap="showAlert">Dialog 提示</wd-button>
-          <wd-button size="small" @tap="showConfirm">Dialog 确认</wd-button>
+          <wd-button size="small" @tap="showDialog('alert')">Dialog 提示</wd-button>
+          <wd-button size="small" @tap="showDialog('confirm')">Dialog 确认</wd-button>
           <wd-button size="small" @tap="toast.show('操作成功')">Toast</wd-button>
           <!-- loading 命令式语义为 cover + duration 0（需调用方主动 close）；测试页无
                常驻关闭入口，遮罩会连点两秒自动收起，避免把页面永久挡住 -->
@@ -438,7 +406,7 @@ const safeAreaText = computed(() => {
         <view class="popup-body">
           <text class="popup__title">position = {{ popupPosition }}</text>
           <text class="popup__hint">点击遮罩或关闭按钮退出；也可在弹层上继续打开 Dialog 验证层级</text>
-          <wd-button size="small" type="primary" @tap="showConfirm">在弹层上打开 Dialog</wd-button>
+          <wd-button size="small" type="primary" @tap="showDialog('confirm')">在弹层上打开 Dialog</wd-button>
         </view>
       </wd-popup>
       <wd-overlay :show="overlayVisible" @click="overlayVisible = false">
@@ -463,9 +431,10 @@ const safeAreaText = computed(() => {
         <text class="card__title">{{ title }}</text>
         <text class="card__hint">{{ testSections[4].hint }}</text>
         <view class="row">
-          <wd-password-input :model-value="payValue" :length="6" />
+          <wd-password-input :model-value="payValue" :length="6" :focused="keyboardVisible" />
           <wd-button size="small" @tap="keyboardVisible = true">弹起键盘</wd-button>
         </view>
+        <text class="tag">已输入 {{ payValue.length }}/6 位</text>
         <view class="row">
           <wd-input v-model="inputValue" placeholder="请输入（受控回显）" clearable :style="{ flex: '1' }" />
         </view>
@@ -489,7 +458,7 @@ const safeAreaText = computed(() => {
         </view>
         <ChecklistBox :items="testSections[4].items" :checked="checked" @toggle="toggle" />
       </view>
-      <wd-keyboard v-model="payValue" v-model:visible="keyboardVisible" />
+      <wd-keyboard v-model="payValue" v-model:visible="keyboardVisible" :maxlength="6" />
       </DemoSection>
 
       <!-- ============ 6. Cell 列表 ============ -->
@@ -584,12 +553,10 @@ const safeAreaText = computed(() => {
             <text class="tag">primarySolid → #A94605</text>
           </view>
         </wd-config-provider>
-        <!-- rpx 与 px 对比：Lynx 仅支持 px/% ，rpx 解析为 0（web-core convertLengthToPx） -->
-        <view class="row">
-          <view class="unit-box unit-box--rpx" />
-          <view class="unit-box unit-box--px" />
-        </view>
-        <text class="tag">左盒 375rpx（Lynx 解析为 0 → 不可见），右盒 187.5px（正常显示）</text>
+        <text class="tag">addUnit('375rpx') → {{ rpxWidth }}（视口宽度的一半）</text>
+        <view class="unit-box unit-box--rpx" :style="{ width: rpxWidth }" />
+        <text class="tag">固定宽度对照：187.5px</text>
+        <view class="unit-box unit-box--px" />
         <text class="tag">安全区：{{ safeAreaText }}</text>
         <ChecklistBox :items="testSections[7].items" :checked="checked" @toggle="toggle" />
       </view>
@@ -782,10 +749,8 @@ const safeAreaText = computed(() => {
   border-radius: 4px;
 }
 
-/* 375rpx：Lynx 不支持 rpx，宽度解析为 0（不可见）——适配结论验证 */
 .unit-box--rpx {
-  width: 375rpx;
-  background: --wot-;
+  background: var(--wot-primary-main);
 }
 
 /* 187.5px：正常渲染的对照组 */

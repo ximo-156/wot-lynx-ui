@@ -212,3 +212,4 @@ visual/baseline/
 docs/adr/*.md
 # 本次原生契约决策由现行指南引用，保留为可入库的事实来源。
 !docs/adr/024-native-owned-contracts.md
+.zcode/*

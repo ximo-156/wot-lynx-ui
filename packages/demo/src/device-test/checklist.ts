@@ -97,7 +97,7 @@ export const testSections: TestSection[] = [
       { id: 'overlay-mask', name: '遮罩关闭与残留', expect: '点击遮罩关闭弹层；closeOnClickModal=false 时点击不关；时间选择器取消/确认/遮罩关闭及 Toast 加载自动关闭后，左上角不残留标题、加载文案或图形，页面可滚动；再次打开显示完整' },
       { id: 'overlay-anim', name: '弹出动画', expect: '各方向入场动画方向正确；round 圆角与 closable 关闭按钮正常' },
       { id: 'overlay-callback', name: '打开/关闭回调', expect: 'update:modelValue 与 enter/leave 过渡事件按序触发，事件日志实时刷新' },
-      { id: 'overlay-stack', name: '弹层级联', expect: 'popup 之上再开 dialog：dialog 位于上层，确认/取消回调正确返回' }
+      { id: 'overlay-stack', name: '弹层级联', expect: 'popup 之上再开 dialog：dialog 位于上层，事件区显示确认或取消的 Promise 结果' }
     ]
   },
   {
@@ -105,7 +105,7 @@ export const testSections: TestSection[] = [
     title: '表单体系 Form',
     hint: '验证键盘/受控回显/清除/单选多选/评分',
     items: [
-      { id: 'form-keyboard', name: '键盘弹起与收起', expect: '数字键盘弹起/收起正常，safeAreaInsetBottom 底部适配生效' },
+      { id: 'form-keyboard', name: '键盘弹起与收起', expect: '数字键盘弹起/收起正常；密码最多 6 位，多按一位再删除应剩 5 位；底部安全区适配生效' },
       { id: 'form-controlled', name: '受控回显', expect: '输入内容实时同步到外部状态并回显到页面' },
       { id: 'form-clear', name: '一键清除', expect: 'clearable 输入后出现清除按钮，点击后清空且重新聚焦' },
       { id: 'form-choice', name: '单选/多选', expect: 'radio 同组互斥、checkbox 可多选，选中态与禁用态正确' },
@@ -142,7 +142,7 @@ export const testSections: TestSection[] = [
     items: [
       { id: 'theme-toggle', name: '亮暗切换', expect: '切换 theme 后全局组件令牌即时翻转，页面背景同步跟随' },
       { id: 'theme-tokens', name: '令牌无残留', expect: '暗色下无亮色残留（文字/边框/按压态），themeVars 覆盖生效' },
-      { id: 'theme-rpx-safe', name: 'rpx 与安全区', expect: 'rpx 在 Lynx 中不受支持（解析为 0，样式须用 px）；安全区数据由宿主注入，裸跑为 0 属预期' }
+      { id: 'theme-rpx-safe', name: 'rpx 与安全区', expect: 'addUnit 将 375rpx 换算为当前视口宽度的一半；对照条保持 187.5px；核对宿主上报的安全区或原生 env 回退' }
     ]
   },
   // 全量渲染清单：106 个组件各一条，见 component-checks.ts。

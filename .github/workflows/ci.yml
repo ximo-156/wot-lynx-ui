@@ -104,8 +104,7 @@ jobs:
   # ---------------------------------------------------------------------------
   # 4. 生成物与契约一致性 —— 拦住「手改 index.css」「忘记重新生成」
   #    「新增根目录组件漏出样式」与「依赖图劣化」
-  #    index.css 均不得手动编辑（CONVENTIONS §2）；覆盖两个组件根：
-  #    L3.5 基础件（src/primitives）与 L4 业务组件（src/components）。
+  #    检查各组件包（含嵌套组件）、core 主题和预设的生成 CSS。
   # ---------------------------------------------------------------------------
   generated:
     name: 生成物与契约一致性
@@ -126,9 +125,12 @@ jobs:
 
       - name: 校验与源码一致
         run: |
-          if ! git diff --exit-code -- 'packages/ui/src/*/**/index.css'; then
-            echo "::error::index.css 与 index.scss 不一致。可能原因：手改了生成物，或改了 scss 但未运行 pnpm build:css"
-            git diff --stat -- 'packages/ui/src/*/**/index.css'
+          # git diff 会漏掉新增组件忘记提交的 CSS。
+          changes=$(git status --porcelain --untracked-files=all -- \
+            ':(glob)packages/*/src/**/index.css' ':(glob)packages/core/src/styles/theme/**/*.css')
+          if [[ -n "$changes" ]]; then
+            echo "::error::生成 CSS 与仓库不一致，请运行 pnpm build:css 并提交生成物"
+            printf '%s\n' "$changes"
             exit 1
           fi
 
@@ -145,6 +147,18 @@ jobs:
       # 架构快照：文档（ARCHITECTURE.md / SNAPSHOT.md）与代码一致
       - name: 校验架构快照与代码一致
         run: pnpm check:snapshot
+
+      - name: 校验原生依赖边界
+        run: pnpm check:native
+
+      - name: 校验运行时契约
+        run: pnpm check:contracts
+
+      - name: 校验双入口组件覆盖与真机检查清单
+        run: pnpm check:device-coverage
+
+      - name: 校验主题令牌与 JS 镜像一致
+        run: pnpm check:theme-mirror
 
       # 组件契约：packages/ui/meta.json 由源码推导（ADR-017）。手改 meta.json
       # 或改了 props/events 却没重新生成，都会在这里红灯。meta 的 diff 就是
@@ -234,6 +248,8 @@ jobs:
       - run: pnpm build:css
       - run: pnpm build:ui
       - run: pnpm build:demo
+      - name: 校验 Demo 后台线程引用的 worklet 已在主线程注册
+        run: pnpm check:worklets
       # dist 产物生成后再校验一次 exports（此时 dist/* 目标必须真实存在）
       - name: 校验 exports 契约（含预构建产物）
         run: node scripts/check-exports.mjs --built

@@ -16,8 +16,16 @@ export const defaultOptions: ToastOptions = {
 
 const None = Symbol('None')
 
-// 使用 map 存储定时器，避免先前的定时器覆盖后续的定时器
-const toastTimerMap = new Map<string, ReturnType<typeof setTimeout>>()
+// 相同 selector 可以存在于不同提供者下，计时器跟随实际共享的消息 ref。
+const toastTimerMap = new WeakMap<object, ReturnType<typeof setTimeout>>()
+
+function clearTimer(option: object) {
+  const timer = toastTimerMap.get(option)
+  if (timer !== undefined) {
+    clearTimeout(timer)
+    toastTimerMap.delete(option)
+  }
+}
 
 export function useToast(selector: string = ''): Toast {
   const toastOptionKey = getToastOptionKey(selector)
@@ -25,6 +33,7 @@ export function useToast(selector: string = ''): Toast {
   if (toastOption.value === None) {
     toastOption.value = defaultOptions
     provide(toastOptionKey, toastOption)
+    onUnmounted(() => clearTimer(toastOption))
   }
 
   // 页面卸载后不再响应命令式调用：useToast 常被消费方在组件/页面 setup 里
@@ -43,17 +52,14 @@ export function useToast(selector: string = ''): Toast {
     if (!isAlive()) return
     const options = deepMerge(defaultOptions, typeof option === 'string' ? { msg: option } : option) as ToastOptions
     toastOption.value = deepMerge(options, { show: true }) as ToastOptions
-    const prevTimer = toastTimerMap.get(toastOptionKey)
-    if (prevTimer) {
-      clearTimeout(prevTimer)
-      toastTimerMap.delete(toastOptionKey)
-    }
+    clearTimer(toastOption)
     if (options.duration && options.duration > 0) {
-      const nextTimer = setTimeout(() => {
-        toastTimerMap.delete(toastOptionKey)
-        close()
+      // 消息可以由短生命周期的子组件发起，到期关闭不依赖调用者仍然挂载。
+      const timer = setTimeout(() => {
+        toastTimerMap.delete(toastOption)
+        toastOption.value = { show: false }
       }, options.duration)
-      toastTimerMap.set(toastOptionKey, nextTimer)
+      toastTimerMap.set(toastOption, timer)
     }
   }
 
@@ -71,25 +77,10 @@ export function useToast(selector: string = ''): Toast {
   const info = createMethod({ iconName: 'info' })
 
   const close = () => {
-    const timer = toastTimerMap.get(toastOptionKey)
-    if (timer) {
-      clearTimeout(timer)
-      toastTimerMap.delete(toastOptionKey)
-    }
     if (!isAlive()) return
+    clearTimer(toastOption)
     toastOption.value = { show: false }
   }
-
-  // 页面卸载时清掉本 selector 的自动关闭定时器。模块级 toastTimerMap 的
-  // 生命周期长于页面：不清则残留定时器到期后仍会执行 close()（虽此时 watch
-  // 已停止、写 ref 多为无操作，但清理掉才能彻底断开「定时器 → 死树」链路）。
-  onUnmounted(() => {
-    const timer = toastTimerMap.get(toastOptionKey)
-    if (timer) {
-      clearTimeout(timer)
-      toastTimerMap.delete(toastOptionKey)
-    }
-  })
 
   return {
     show,

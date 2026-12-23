@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url'
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted } from 'vue-lynx'
 import DemoApp from '../../../demo/src/App.vue'
 import DeviceApp from '../../../demo/src/device-test/App.vue'
+import { componentSections } from '../../../demo/src/device-test/component-checks'
+import { testSections } from '../../../demo/src/device-test/checklist'
 import ShowcaseLayout from '../../../demo/src/showcase/ShowcaseLayout'
 import DemoSection from '../../../demo/src/showcase/DemoSection'
 import wotLynxUI from '../../src/index'
@@ -14,7 +16,7 @@ import { cleanup, render } from '../render'
 import { fireEvent } from '../fire-event'
 import { getViewportOverride, setViewportOverride } from '@wot-lynx/core/common/viewport'
 import { pause } from '@wot-lynx/core/common/util'
-import { restoreNativeStubs, setSystemInfo } from '../helpers/native-stubs'
+import { restoreNativeStubs, setSystemInfo, stubNativeQuery } from '../helpers/native-stubs'
 
 async function select(container: Element, prefix: string, name: string) {
   fireEvent.tap(container.querySelector(`#${prefix}-directory-toggle`)!)
@@ -33,6 +35,178 @@ async function selectMode(container: Element, mode: 'catalog' | 'interaction') {
 
 const originalViewport = getViewportOverride()
 afterEach(() => { cleanup(); restoreNativeStubs(); setViewportOverride(originalViewport); vi.restoreAllMocks(); vi.useRealTimers() })
+
+describe('device acceptance demos', () => {
+  async function openCase(name: string) {
+    vi.useFakeTimers()
+    const { container } = render(DeviceApp, {}, [wotLynxUI])
+    if (!name.startsWith('wd-')) await selectMode(container, 'interaction')
+    await select(container, name.startsWith('wd-') ? 'showcase' : 'device-tests', name)
+    await vi.advanceTimersByTimeAsync(80)
+    return container
+  }
+
+  async function tapLabel(container: Element, label: string, selector = '.wd-button') {
+    const target = [...container.querySelectorAll(selector)].find(item => item.textContent?.trim() === label)
+    expect(target, `missing ${label}`).toBeDefined()
+    fireEvent.tap(target!)
+    await vi.advanceTimersByTimeAsync(350)
+  }
+
+  it('switches through all 106 component pages and 8 interaction groups', async () => {
+    const { container } = render(DeviceApp, {}, [wotLynxUI])
+    const pages = componentSections.flatMap(section => section.items.map(item => item.id.slice(2)))
+    expect(new Set(pages).size).toBe(106)
+    for (const page of pages) {
+      await select(container, 'showcase', page)
+      expect(container.querySelector('.showcase__browser')?.getAttribute('active-section')).toBe(page)
+      expect(container.querySelectorAll('.demo-section'), page).toHaveLength(1)
+      expect(container.querySelectorAll('.demo-section *').length, page).toBeGreaterThan(1)
+    }
+    await selectMode(container, 'interaction')
+    fireEvent.tap(container.querySelector('#device-tests-directory-toggle')!)
+    await nextTick()
+    const groups = [...container.querySelectorAll('[id^="device-tests-select-"]')].map(item => item.getAttribute('section-name')!)
+    expect(new Set(groups).size).toBe(8)
+    fireEvent.tap(container.querySelector('#device-tests-directory-toggle')!)
+    await nextTick()
+    for (const group of groups) {
+      await select(container, 'device-tests', group)
+      expect(container.querySelector('.showcase__browser')?.getAttribute('active-section')).toBe(group)
+      expect(container.querySelectorAll('.checklist__item'), group).toHaveLength(testSections.find(section => section.id === group)!.items.length)
+    }
+  }, 90_000)
+
+  it.each(['wd-password-input', 'form'])('%s limits entry to six digits and allows deleting and replacing the last digit', async name => {
+    const container = await openCase(name)
+    await tapLabel(container, name === 'form' ? '弹起键盘' : '弹出键盘')
+    async function press(key: Element) {
+      fireEvent.touchstart(key, { touches: [{ clientX: 0, clientY: 0 }] })
+      fireEvent.touchend(key, { touches: [] })
+      await nextTick()
+    }
+    const digit = (value: string) => [...container.querySelectorAll('.wd-key-wrapper')].find(key => key.textContent?.trim() === value)!
+    for (const value of '0123456') await press(digit(value))
+    expect(container.querySelectorAll('.wd-password-input__mask')).toHaveLength(6)
+    await press(container.querySelector('.wd-key--delete')!.parentElement!)
+    expect(container.querySelectorAll('.wd-password-input__mask')).toHaveLength(5)
+    await press(digit('9'))
+    expect(container.textContent).toContain('已输入 6/6 位')
+    expect(container.textContent).not.toContain('012345')
+  })
+
+  it('shows the formatted price and acknowledges submission', async () => {
+    const container = await openCase('wd-submit-bar')
+    expect(container.querySelector('.wd-submit-bar__price')?.textContent).toBe('¥128.80')
+    expect(container.querySelector('.showcase__check')?.textContent).toContain('128.80')
+    await tapLabel(container, '提交订单')
+    expect(container.querySelector('.demo-tag')?.textContent).toBe('已提交 1 次')
+  })
+
+  it.each(['overlay', 'wd-dialog'])('%s reports resolved and rejected Dialog actions', async name => {
+    const container = await openCase(name)
+    for (const [button, action, feedback] of [
+      ['Dialog 提示', 'confirm', 'dialog alert: confirm'],
+      ['Dialog 确认', 'confirm', 'dialog confirm: confirm'],
+      ['Dialog 确认', 'cancel', 'dialog cancel: cancel']
+    ]) {
+      await tapLabel(container, button)
+      fireEvent.tap(container.querySelector(action === 'confirm' ? '.wd-dialog__actions-btn--confirm' : '.wd-dialog__actions-btn:not(.wd-dialog__actions-btn--confirm)')!)
+      await vi.advanceTimersByTimeAsync(350)
+      expect(container.textContent).toContain(feedback)
+    }
+  })
+
+  it('resets the verification result together with the slider after leaving its page', async () => {
+    stubNativeQuery(() => ({ left: 0, top: 0, right: 300, bottom: 40, width: 300, height: 40 }))
+    const container = await openCase('wd-slide-verify')
+    const button = container.querySelector('.wd-slide-verify__button')!
+    for (const [type, clientX] of [['touchstart', 0], ['touchmove', 260], ['touchend', 260]] as const) {
+      const point = { clientX, clientY: 0, identifier: 1 }
+      fireEvent[type](button, { touches: [point], changedTouches: [point], bubbles: true })
+      await vi.advanceTimersByTimeAsync(20)
+    }
+    expect(container.textContent).toContain('验证通过：true')
+    await select(container, 'showcase', 'wd-slider')
+    await select(container, 'showcase', 'wd-slide-verify')
+    expect(container.querySelector('.wd-slide-verify.is-success')).toBeNull()
+    expect(container.textContent).toContain('验证通过：false')
+  })
+
+  it('displays the full cascader path and reopens on the committed leaf', async () => {
+    const container = await openCase('wd-cascader')
+    await tapLabel(container, '选择地区')
+    for (const label of ['浙江省', '杭州市', '滨江区']) await tapLabel(container, label, '.wd-cascader__list-item')
+    expect(container.querySelector('.demo-tag')?.textContent).toContain('浙江省 / 杭州市 / 滨江区')
+    await tapLabel(container, '选择地区')
+    expect(container.querySelector('.wd-tabs__nav-item.is-active')?.textContent).toBe('滨江区')
+  })
+
+  it('fills the selected area without losing edited contact details or changing the separate cascader demo', async () => {
+    const container = await openCase('wd-address-edit')
+    const input = container.querySelector('.wd-address-edit .wd-input__inner')!
+    fireEvent.input(input, { detail: { value: '李明' } })
+    await nextTick()
+    fireEvent.tap(container.querySelector('.wd-address-edit .wd-cell')!)
+    await vi.advanceTimersByTimeAsync(350)
+    expect(container.querySelector('.wd-cascader__popup')).not.toBeNull()
+    expect(container.querySelector('.wd-tabs__nav-item.is-active')?.textContent).toBe('南山区')
+    await tapLabel(container, '广东省', '.wd-tabs__nav-item')
+    for (const label of ['江苏省', '南京市', '鼓楼区']) await tapLabel(container, label, '.wd-cascader__list-item')
+    expect(container.querySelector('.wd-address-edit .wd-cell')?.textContent).toContain('江苏省 南京市 鼓楼区')
+    expect(input.getAttribute('value')).toBe('李明')
+    await select(container, 'showcase', 'wd-cascader')
+    expect(container.querySelector('.demo-tag')?.textContent).toContain('未选择')
+  })
+
+  it('mounts a safe fixed tabbar only on its page', async () => {
+    setSystemInfo({ safeAreaInsets: { top: 0, bottom: 24 } })
+    const container = await openCase('wd-tabbar')
+    expect(container.querySelector<HTMLElement>('.wd-tabbar.is-fixed.is-safe')?.style.paddingBottom).toBe('24px')
+    await select(container, 'showcase', 'wd-tabbar-item')
+    expect(container.querySelector('.wd-tabbar.is-fixed')).toBeNull()
+  })
+
+  it('lets the visible Fab follow a drag and hides it on navigation', async () => {
+    stubNativeQuery(() => ({ left: 0, top: 0, right: 60, bottom: 60, width: 60, height: 60 }))
+    const container = await openCase('wd-fab')
+    await tapLabel(container, '显示悬浮按钮')
+    const fab = container.querySelector<HTMLElement>('.wd-fab')!
+    const left = parseFloat(fab.style.left)
+    fireEvent.touchstart(fab, { touches: [{ clientX: 300, clientY: 600 }] })
+    fireEvent.touchmove(fab, { touches: [{ clientX: 200, clientY: 600 }] })
+    await nextTick()
+    expect(parseFloat(fab.style.left)).toBe(left - 100)
+    fireEvent.touchend(fab, { touches: [] })
+    await select(container, 'showcase', 'wd-button')
+    expect(container.querySelector('.wd-fab')).toBeNull()
+  })
+
+  it('opens only one accordion panel at a time', async () => {
+    const container = await openCase('wd-collapse')
+    const accordion = [...container.querySelectorAll('.wd-collapse')].at(-1)!
+    const headers = accordion.querySelectorAll('.wd-collapse-item__header')
+    expect(headers[0].classList.contains('is-expanded')).toBe(true)
+    expect(headers[1].classList.contains('is-expanded')).toBe(false)
+    // CollapseItem 先异步度量高度再更新展开状态，不能只等一次 nextTick。
+    expect(headers[1].querySelector('.wd-collapse-item__title')?.textContent).toBe('手风琴二')
+    fireEvent.tap(headers[1])
+    await vi.advanceTimersByTimeAsync(350)
+    expect(headers[1].classList.contains('is-expanded')).toBe(true)
+    expect(headers[0].classList.contains('is-expanded')).toBe(false)
+  })
+
+  it('compares converted 375rpx with a fixed pixel reference as the viewport changes', async () => {
+    const container = await openCase('theme')
+    for (const width of [375, 414]) {
+      fireEvent.layoutchange(container.querySelector('.app-viewport')!, { detail: { width, height: 800 } })
+      await nextTick()
+      expect(container.querySelector<HTMLElement>('.unit-box--rpx')?.style.width).toBe(`${width / 2}px`)
+      expect(container.textContent).toContain(`${width / 2}px`)
+      expect(container.textContent).not.toContain('解析为 0')
+    }
+  })
+})
 
 describe('bounded demo workload', () => {
   it.each([

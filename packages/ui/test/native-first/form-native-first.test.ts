@@ -223,6 +223,34 @@ describe('表单体系原生优先重写', () => {
   })
 
   describe('交互链路：form + form-item schema 校验', () => {
+    it('resetOnChange=false 再次校验只保留本轮错误，局部校验不清除范围外的提示', async () => {
+      const form = ref<InstanceType<typeof Form>>()
+      const model = ref({ name: '', phone: '', address: '' })
+      const fields = ['name', 'phone', 'address'] as const
+      const schema = {
+        validate: () => fields.filter((key) => !model.value[key]).map((key) => ({ path: [key], message: `${key}必填` }))
+      }
+      const { container } = render({
+        setup: () => () => h(Form, { ref: form, model: model.value, schema, resetOnChange: false }, {
+          default: () => fields.map((prop) => h(FormItem, { prop }))
+        })
+      })
+      const messages = () => Array.from(container.querySelectorAll('.wd-form-item__error-message'), (el) => el.textContent)
+      await nextTick()
+      await form.value!.validate()
+      await nextTick()
+      expect(messages()).toEqual(['name必填', 'phone必填', 'address必填'])
+      model.value.name = '张三'
+      model.value.address = '杭州'
+      await nextTick()
+      await form.value!.validate(['name', 'phone'])
+      await nextTick()
+      expect(messages()).toEqual(['phone必填', 'address必填'])
+      await form.value!.validate()
+      await nextTick()
+      expect(messages()).toEqual(['phone必填'])
+    })
+
     it('validate 失败渲染错误提示，reset 清除', async () => {
       const formRef = ref<any>(null)
       const model = ref<Record<string, any>>({ name: '', phone: '' })

@@ -23,17 +23,14 @@
  *   node scripts/audit-device-traps.mjs --json     # 机器可读
  *   node scripts/audit-device-traps.mjs --warn-only  # 仅打印，不因 error 退出
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, relative, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { LOCAL_ROOTS, ROOT } from './lib/runtime-props.mjs'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const SRC = join(root, 'packages/ui/src')
-const ROOTS = ['primitives', 'components']
-
-const args = new Set(process.argv.slice(2))
-const asJson = args.has('--json')
-const warnOnly = args.has('--warn-only')
+const require = createRequire(join(ROOT, 'packages/ui/package.json'))
+const { parse, babelParse, walk } = require('vue/compiler-sfc')
 
 /** 规则表：severity=error 的必须修，warn 的需人工判断 */
 const RULES = {
@@ -85,170 +82,129 @@ function stripScssComments(text) {
   return out
 }
 
-/** 去掉 vue 文件里的注释与 HTML 注释，避免误报 */
-function stripVueComments(text) {
-  return text
-    .replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '))
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
-    .replace(/^\s*\/\/.*$/gm, '')
-}
-
-/** 把 SCSS 按「最内层花括号块」切开，用于「同一规则块内」判定。
- *  必须取最内层：外层组件块包含所有嵌套，拿它判定会把不同选择器的
- *  overflow 与 text-overflow 拼成一条误报。 */
-function innermostBlocks(lines) {
-  const blocks = []
+/** 每个选择器只看自己的声明，不跨子选择器拼凑 overflow 和 text-overflow。
+ *  SCSS 插值的花括号不是新选择器，同一行也可能有多个规则。 */
+function auditClipping(lines, report) {
   const stack = []
   lines.forEach((line, index) => {
-    const selector = line.split('{')[0].trim()
-    const opens = (line.match(/{/g) || []).length
-    const closes = (line.match(/}/g) || []).length
-    if (opens > 0 && selector) {
-      stack.push({ selector, lines: [], start: index + 1 })
-    } else if (stack.length) {
-      stack[stack.length - 1].lines.push(line)
-    }
-    for (let c = 0; c < closes; c++) {
-      const block = stack.pop()
-      if (block) blocks.push(block)
-    }
-    // 同一行既开又闭（单行规则）也要落块
-    if (opens > 0 && closes > 0 && stack.length) {
-      const block = stack.pop()
-      if (block) blocks.push(block)
+    for (const token of line.replace(/#\{[^{}]*\}/g, 'value').split(/([{}])/)) {
+      if (token === '{') stack.push({})
+      else if (token === '}') {
+        const block = stack.pop()
+        if (block?.hidden && block.ellipsis) report('ellipsis-clip', block.ellipsis, lines[block.ellipsis - 1])
+      } else if (stack.length) {
+        const block = stack.at(-1)
+        if (/(?:^|;)\s*overflow\s*:\s*hidden\b/.test(token)) block.hidden = true
+        if (/(?:^|;)\s*text-overflow\s*:/.test(token)) block.ellipsis = index + 1
+      }
     }
   })
-  return blocks
 }
 
-const findings = []
-
-/** 豁免：源码里 `audit-ignore` 注释所在行及其下一行不参与判定。
- *  用于「保留 CSS 兜底但真机走另一条通路」的场景（例如 loading 的颜色
- *  由 JS 内联具体值，类里的 currentColor 只是 Web 兜底）。豁免必须写
- *  在代码旁，不能集中放白名单文件——集中白名单会随行号漂移而失效。 */
-let ignoreLines = new Set()
-
-function isIgnored(line) {
-  return ignoreLines.has(line) || ignoreLines.has(line - 1)
-}
-
-function report(rule, file, line, snippet) {
-  if (isIgnored(line)) return
-  findings.push({
-    rule,
-    severity: RULES[rule].severity,
-    file: relative(root, file).replace(/\\/g, '/'),
-    line,
-    snippet: snippet.trim().slice(0, 120)
-  })
-}
-
-function auditScss(file) {
-  const raw = readFileSync(file, 'utf8')
-  ignoreLines = new Set()
-  raw.split('\n').forEach((l, i) => { if (/audit-ignore/.test(l)) ignoreLines.add(i + 1) })
+function auditScss(raw, report) {
   const lines = stripScssComments(raw)
 
   // 逐行规则
   lines.forEach((line, index) => {
     const n = index + 1
     // backface-visibility 与显隐无关，不能用 `visibility: hidden` 判定
-    if (/(?<!backface-)visibility\s*:\s*hidden/.test(line)) report('visibility-hide', file, n, line)
-    if (/display\s*:\s*(inline-flex|inline-block)/.test(line)) report('inline-flex', file, n, line)
-    if (/display\s*:\s*block/.test(line)) report('display-block', file, n, line)
-    if (/(background|background-color|fill|stroke)\s*:\s*[^;]*currentColor/.test(line)) report('current-paint', file, n, line)
-    if (/\b\d+(\.\d+)?em\b/.test(line) && !/--[\w-]+\s*:/.test(line)) report('em-unit', file, n, line)
+    if (/(?<!backface-)visibility\s*:\s*hidden/.test(line)) report('visibility-hide', n, line)
+    if (/display\s*:\s*(inline-flex|inline-block)/.test(line)) report('inline-flex', n, line)
+    if (/display\s*:\s*block/.test(line)) report('display-block', n, line)
+    if (/(background|background-color|fill|stroke)\s*:\s*[^;]*currentColor/.test(line)) report('current-paint', n, line)
+    if (/\b\d+(\.\d+)?em\b/.test(line) && !/--[\w-]+\s*:/.test(line)) report('em-unit', n, line)
     // 运行时 var 参与 calc 乘法（源码写作 calc(N * #{$n-1})，编译后是
     // calc(N * var(--wot-n-1, 1px))）：真机 CSS 引擎求值失败会让整条声明失效
     // （height 回落成内容高度，弹层塌高、列表被裁）。令牌恒为 1px，直接用像素值。
-    if (/calc\([^)]*\*\s*(?:#\{\$n-|var\(--wot-n-)/.test(line)) report('calc-var-mul', file, n, line)
+    if (/calc\([^)]*\*\s*(?:#\{\$n-|var\(--wot-n-)/.test(line)) report('calc-var-mul', n, line)
+    if (/flex-wrap\s*:\s*wrap\b/.test(line)) report('flex-wrap-grid', n, line)
   })
-
-  // 最内层规则块内：overflow:hidden 与 text-overflow 同时出现
-  for (const block of innermostBlocks(lines)) {
-    const body = block.lines.join('\n')
-    if (/overflow\s*:\s*hidden/.test(body) && /text-overflow\s*:/.test(body)) {
-      const hit = block.lines.findIndex((l) => /text-overflow\s*:/.test(l))
-      report('ellipsis-clip', file, block.start + Math.max(0, hit), block.selector || '(block)')
-    }
-  }
+  auditClipping(lines, report)
 }
 
-function auditVue(file) {
-  const raw = readFileSync(file, 'utf8')
-  ignoreLines = new Set()
-  raw.split('\n').forEach((l, i) => { if (/audit-ignore/.test(l)) ignoreLines.add(i + 1) })
-  const lines = stripVueComments(raw).split('\n')
-  lines.forEach((line, index) => {
-    const n = index + 1
-    // 只有「字面量字符串」才是违规：表达式以引号/反引号开头。
-    // 对象字面量、函数调用（parseStyle / resolveStyle / itemStyle）、
-    // 成员访问与索引（popover.arrowStyle.value / columnStyles[i]）都返回
-    // 对象，属于正确用法，不能报。
-    const styleMatch = line.match(/:style\s*=\s*"([^"]*)"/)
-    if (styleMatch) {
-      const expr = styleMatch[1].trim()
-      if (/^['"`]/.test(expr)) report('string-style', file, n, line)
-    }
-    if (/'min-width'|"min-width"/.test(line)) report('inline-min-width', file, n, line)
-  })
-}
-
-function walk(dir) {
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry)
-    const stat = statSync(full)
-    if (stat.isDirectory()) walk(full)
-    else if (full.endsWith('.scss')) auditScss(full)
-    else if (full.endsWith('.vue')) auditVue(full)
-  }
-}
-
-for (const r of ROOTS) walk(join(SRC, r))
-
-// flex-wrap 单独统计（按文件聚合，避免噪声）
-const wrapFiles = []
-for (const r of ROOTS) {
-  const base = join(SRC, r)
-  for (const comp of readdirSync(base)) {
-    const dir = join(base, comp)
-    if (!comp.startsWith('wd-') || !statSync(dir).isDirectory()) continue
-    const scss = join(dir, 'index.scss')
-    try {
-      const lines = stripScssComments(readFileSync(scss, 'utf8'))
-      lines.forEach((line, index) => {
-        if (/flex-wrap\s*:\s*wrap/.test(line)) {
-          report('flex-wrap-grid', scss, index + 1, line)
-          wrapFiles.push(comp)
+function auditVue(raw, file, report) {
+  const { descriptor, errors } = parse(raw, { filename: file })
+  if (errors.length) throw new Error(`${file}: ${errors.join('\n')}`)
+  // 只认对象键与下标，避免把 JS 注释、说明文字或字符串里的样例当作样式。
+  function inspectWidth(ast, startLine) {
+    walk(ast, {
+      enter(node) {
+        const key = node.type === 'ObjectProperty' ? node.key : node.type === 'MemberExpression' ? node.property : null
+        if (key?.type === 'StringLiteral' && key.value === 'min-width') {
+          report('inline-min-width', startLine + key.loc.start.line - 1)
         }
-      })
-    } catch { /* 无 scss 的组件跳过 */ }
+      }
+    })
   }
-}
-
-findings.sort((a, b) => (a.severity === b.severity ? a.file.localeCompare(b.file) : a.severity === 'error' ? -1 : 1))
-
-if (asJson) {
-  console.log(JSON.stringify({
-    total: findings.length,
-    error: findings.filter((f) => f.severity === 'error').length,
-    warn: findings.filter((f) => f.severity === 'warn').length,
-    findings
-  }, null, 2))
-} else {
-  let lastRule = ''
-  for (const f of findings) {
-    if (f.rule !== lastRule) {
-      console.log(`\n── ${f.rule} [${f.severity}] — ${RULES[f.rule].msg}`)
-      lastRule = f.rule
+  for (const block of [descriptor.script, descriptor.scriptSetup]) {
+    if (!block) continue
+    const ast = babelParse(block.content, { sourceFilename: file, sourceType: 'module', plugins: ['typescript'] })
+    inspectWidth(ast, block.loc.start.line)
+  }
+  function visit(node) {
+    for (const prop of node.props ?? []) {
+      if (prop.name !== 'bind' || !prop.arg?.isStatic || prop.arg.content !== 'style') continue
+      const ast = prop.exp?.ast
+      if (!ast) continue // 简单标识符不是字符串字面量
+      const startLine = prop.exp.loc.start.line
+      if (ast.type === 'StringLiteral' || ast.type === 'TemplateLiteral') {
+        report('string-style', startLine + ast.loc.start.line - 1)
+      }
+      inspectWidth(ast, startLine)
     }
-    console.log(`   ${f.file}:${f.line}  ${f.snippet}`)
+    node.children?.forEach(visit)
   }
-  const errors = findings.filter((f) => f.severity === 'error').length
-  const warns = findings.length - errors
-  console.log(`\n合计 ${findings.length} 条（error ${errors} / warn ${warns}）`)
-  if (new Set(wrapFiles).size) console.log(`涉及 flex-wrap 的组件：${[...new Set(wrapFiles)].join(' ')}`)
+  if (descriptor.template?.ast) visit(descriptor.template.ast)
 }
 
-if (!warnOnly && findings.some((f) => f.severity === 'error')) process.exit(1)
+export function auditFile(file, raw) {
+  const findings = []
+  const lines = raw.split('\n')
+  function report(rule, line, snippet = lines[line - 1]) {
+    // audit-ignore 只影响当前文件的本行和下一行，包括 flex-wrap。
+    if (lines[line - 1].includes('audit-ignore') || lines[line - 2]?.includes('audit-ignore')) return
+    findings.push({
+      rule,
+      severity: RULES[rule].severity,
+      file: relative(ROOT, file).replace(/\\/g, '/'),
+      line,
+      snippet: snippet.trim().slice(0, 120)
+    })
+  }
+  if (file.endsWith('.scss')) auditScss(raw, report)
+  if (file.endsWith('.vue')) auditVue(raw, file, report)
+  return findings
+}
+
+function audit(root) {
+  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+    const file = join(root, entry.name)
+    if (entry.isDirectory()) return audit(file)
+    if (!/\.(scss|vue)$/.test(file)) return []
+    return auditFile(file, readFileSync(file, 'utf8'))
+  })
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  const findings = LOCAL_ROOTS.flatMap(audit)
+  findings.sort((a, b) => (a.severity === b.severity ? a.file.localeCompare(b.file) : a.severity === 'error' ? -1 : 1))
+  const error = findings.filter((f) => f.severity === 'error').length
+  const warn = findings.length - error
+  if (process.argv.includes('--json')) {
+    console.log(JSON.stringify({ total: findings.length, error, warn, findings }, null, 2))
+  } else {
+    const wrapFiles = new Set()
+    let lastRule = ''
+    for (const f of findings) {
+      if (f.rule === 'flex-wrap-grid') wrapFiles.add(f.file.split('/').find((part) => part.startsWith('wd-')) ?? f.file)
+      if (f.rule !== lastRule) {
+        console.log(`\n── ${f.rule} [${f.severity}] — ${RULES[f.rule].msg}`)
+        lastRule = f.rule
+      }
+      console.log(`   ${f.file}:${f.line}  ${f.snippet}`)
+    }
+    console.log(`\n合计 ${findings.length} 条（error ${error} / warn ${warn}）`)
+    if (wrapFiles.size) console.log(`涉及 flex-wrap 的组件：${[...wrapFiles].join(' ')}`)
+  }
+  if (error && !process.argv.includes('--warn-only')) process.exitCode = 1
+}

@@ -76,6 +76,20 @@ const EVENT_MAP: Record<string, string> = {
   longpress: 'contextmenu'
 }
 
+/** 文档演示里的 WdButton 根节点是 view；键盘激活也走现有的 click → tap 映射。 */
+export const previewButtonAttrs = {
+  role: 'button',
+  tabindex: '0',
+  class: 'wd-h5-demo__action',
+  onKeydown(event: KeyboardEvent) {
+    if (event.key === ' ') event.preventDefault()
+    if (event.key === 'Enter') (event.currentTarget as HTMLElement).click()
+  },
+  onKeyup(event: KeyboardEvent) {
+    if (event.key === ' ') (event.currentTarget as HTMLElement).click()
+  }
+}
+
 /** 元素上挂载的事件监听表（key: DOM 事件名） */
 const EVENT_STORE = '__wdH5Events'
 

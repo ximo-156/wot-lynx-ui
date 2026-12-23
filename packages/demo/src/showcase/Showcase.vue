@@ -19,6 +19,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue-lynx'
 import { hasHostCapability, listIcons, useToast } from 'wot-lynx-ui'
 import { demoBrokenImage, demoCropImage, demoImage } from '../assets/demo-images'
+import { useDemoDialog } from '../useDemoDialog'
 import UploadEvokeButton from './UploadEvokeButton.vue'
 import ShowcaseLayout from './ShowcaseLayout'
 import DemoSection from './DemoSection'
@@ -152,6 +153,7 @@ const pageValue = ref(1)
 const qrText = ref('https://wot-ui.cn')
 const barText = ref('1234567890128')
 const collapseActive = ref<string[]>(['1'])
+const accordionActive = ref('1')
 // wd-collapse-item 页独立展开值
 const collapseItemActive = ref<string[]>(['1'])
 const tableData = ref([
@@ -162,7 +164,7 @@ const swiperList2 = ref([
   { value: demoImage, text: '1' },
   { value: demoImage, text: '2' }
 ])
-const dialogRef = ref<any>(null)
+const { dialogRef, dialogEvent, showDialog } = useDemoDialog()
 const actionSheetRef = ref<any>(null)
 const notifyRef = ref<any>(null)
 const asVisible = ref(false)
@@ -174,10 +176,6 @@ const iconTotalPage = Math.ceil(allIcons.length / iconPageSize)
 const iconPage = ref(1)
 const selectedIcon = ref('')
 const pagedIcons = computed(() => allIcons.slice((iconPage.value - 1) * iconPageSize, iconPage.value * iconPageSize))
-
-function showDemoDialog() {
-  dialogRef.value?.alert({ title: '提示', msg: '这是一个对话框' })
-}
 
 function showDemoActionSheet() {
   actionSheetRef.value?.open()
@@ -308,7 +306,10 @@ function toggleResizeHeight() {
 // ---- 选择器 / 表单类组件 Demo 状态（Tier 5 补齐） ----
 // Cascader 级联选择
 const cascaderVisible = ref(false)
-const cascaderValue = ref<string[]>([])
+// 静态级联的 v-model 是叶子值；完整路径来自 confirm.selectedOptions。
+type RegionSelection = { selectedOptions: { text: string }[] }
+const cascaderValue = ref('')
+const cascaderLabel = ref('未选择')
 const cascaderOptions = ref([
   {
     value: 'zj',
@@ -338,18 +339,14 @@ const cascaderOptions = ref([
         ]
       }
     ]
+  },
+  {
+    value: 'gd', text: '广东省',
+    children: [{ value: 'sz', text: '深圳市', children: [{ value: 'ns', text: '南山区' }] }]
   }
 ])
-function cascaderLabel() {
-  let nodes: any[] = cascaderOptions.value
-  const labels: string[] = []
-  for (const val of cascaderValue.value) {
-    const node = nodes.find((item) => item.value === val)
-    if (!node) break
-    labels.push(node.text)
-    nodes = node.children || []
-  }
-  return labels.length ? labels.join(' / ') : '未选择'
+function onCascaderConfirm({ selectedOptions }: RegionSelection) {
+  cascaderLabel.value = selectedOptions.map(option => option.text).join(' / ')
 }
 // SelectPicker 下拉选择
 const selectPickerVisible = ref(false)
@@ -484,6 +481,17 @@ const addressInfo = ref({
   addressDetail: '科技园路 1 号',
   isDefault: true
 })
+const addressAreaVisible = ref(false)
+const addressAreaValue = ref('ns')
+function openAddressArea(draft: typeof addressInfo.value) {
+  // change-area 带回尚未保存的表单，回填地区时必须保留这份草稿。
+  addressInfo.value = draft
+  addressAreaVisible.value = true
+}
+function onAddressAreaConfirm({ selectedOptions }: RegionSelection) {
+  const [province, city, county] = selectedOptions.map(option => option.text)
+  addressInfo.value = { ...addressInfo.value, province, city, county }
+}
 const coupons = ref([
   { id: 1, name: '满 100 减 20', value: 20, unit: 'yuan', condition: '满 100 元可用', reason: '2026.10.01 - 2026.12.31' },
   { id: 2, name: '8 折优惠', value: 8, unit: 'discount', condition: '满 200 元可用', reason: '2026.10.01 - 2026.12.31' }
@@ -501,20 +509,20 @@ const shareOptions = ref([
   { name: '朋友圈', icon: 'picture' },
   { name: '复制链接', icon: 'link' }
 ])
-const submitPrice = ref(12880)
-function onSubmitBar() {
-  console.log('[demo] submit-bar submit')
-}
+const submitPrice = (12880 / 100).toFixed(2)
+const submitCount = ref(0)
 
 // Values live in this catalog; transient surfaces must not reopen on return.
 // Sections themselves are not kept alive (offscreen timers/observers stop).
 function resetTransientDemos() {
   for (const visible of [pickerVisible, datetimeVisible, calendarVisible, keyboardVisible,
     numberKeyboardVisible, customKeyboardVisible, carKeyboardVisible, asVisible, fabDemoVisible, fabActive, fabActiveLeft,
-    cascaderVisible, selectPickerVisible, cropperVisible, popupVisible, overlayVisible,
+    cascaderVisible, addressAreaVisible, selectPickerVisible, cropperVisible, popupVisible, overlayVisible,
     popoverVisible, tooltipVisible, tourVisible, curtainVisible, panelVisible, portalBarVisible, shareVisible]) {
     visible.value = false
   }
+  verifyPassed.value = false
+  slideVerifyRef.value?.reset()
   toast.close()
   notifyRef.value?.closeNotify()
   dialogRef.value?.close()
@@ -1021,7 +1029,7 @@ function resetTransientDemos() {
         <view class="demo-panel">
           <text class="demo-panel__label">支付密码场景（length=6，配数字键盘）</text>
           <view class="demo-row">
-            <wd-password-input :model-value="payValue" :length="6" />
+            <wd-password-input :model-value="payValue" :length="6" :focused="keyboardVisible" />
             <wd-button type="primary" size="small" @tap="keyboardVisible = true">弹出键盘</wd-button>
           </view>
           <!-- 回显位数：键盘面板弹出时会盖住页面下行的密码框，没有这行就无法
@@ -1029,7 +1037,7 @@ function resetTransientDemos() {
           <text class="demo-tag">已输入 {{ payValue.length }}/6 位</text>
         </view>
       </view>
-      <wd-keyboard v-model="payValue" v-model:visible="keyboardVisible" />
+      <wd-keyboard v-model="payValue" v-model:visible="keyboardVisible" :maxlength="6" />
       </DemoSection>
 
       <DemoSection name="wd-slide-verify" title="SlideVerify 滑动验证" v-slot="{ title }">
@@ -1223,7 +1231,7 @@ function resetTransientDemos() {
           <text class="demo-panel__label">弹层形态（v-model:visible，三级选项）</text>
           <view class="demo-row">
             <wd-button type="primary" size="small" @tap="cascaderVisible = true">选择地区</wd-button>
-            <text class="demo-tag">当前：{{ cascaderLabel() }}</text>
+            <text class="demo-tag">当前：{{ cascaderLabel }}</text>
           </view>
         </view>
       </view>
@@ -1232,7 +1240,7 @@ function resetTransientDemos() {
         v-model:visible="cascaderVisible"
         :options="cascaderOptions"
         title="选择地区"
-        @confirm="(e: any) => console.log('[demo] cascader confirm', e)"
+        @confirm="onCascaderConfirm"
       />
       </DemoSection>
 
@@ -1922,12 +1930,12 @@ function resetTransientDemos() {
       </view>
       </DemoSection>
 
-      <DemoSection name="wd-tabbar" title="Tabbar 标签栏" v-slot="{ title }">
+      <DemoSection name="wd-tabbar" title="Tabbar 标签栏" v-slot="{ title, all }">
       <view class="demo-section">
         <text class="demo-section__title">{{ title }}</text>
         <view class="demo-panel">
-          <text class="demo-panel__label">基础用法（v-model + bordered + change 事件）</text>
-          <wd-tabbar v-model="tabbarValue" bordered @change="(e: any) => console.log('[demo] tabbar change', e)">
+          <text class="demo-panel__label">{{ all ? '压力模式：内嵌标签栏' : '固定底部，预留占位与底部安全区' }}</text>
+          <wd-tabbar v-model="tabbarValue" :fixed="!all" placeholder safe-area-inset-bottom bordered @change="(e: any) => console.log('[demo] tabbar change', e)">
             <wd-tabbar-item title="首页" icon="home" />
             <wd-tabbar-item title="消息" icon="comment" />
             <wd-tabbar-item title="我的" icon="user" />
@@ -2063,11 +2071,11 @@ function resetTransientDemos() {
         <view class="demo-panel">
           <view class="demo-row">
             <wd-button size="small" @tap="fabDemoVisible = !fabDemoVisible">{{ fabDemoVisible ? '隐藏悬浮按钮' : '显示悬浮按钮' }}</wd-button>
-            <wd-button size="small" @tap="fabActive = true">展开</wd-button>
-            <wd-button size="small" @tap="fabActive = false">收起</wd-button>
+            <wd-button size="small" :disabled="!fabDemoVisible" @tap="fabActive = true">展开</wd-button>
+            <wd-button size="small" :disabled="!fabDemoVisible" @tap="fabActive = false">收起</wd-button>
             <text class="demo-tag">active: {{ fabActive }}</text>
           </view>
-          <text class="demo-panel__label">右下角向上展开（默认）；左上角向下展开（position="left-top" + direction="bottom"）</text>
+          <text class="demo-panel__label">右下角按钮可拖动，松手后吸附边缘；左上角按钮向下展开</text>
           <!-- 悬浮按钮是 position: fixed，会固定悬浮在整页之上；演示页默认不挂载，
                避免它压住其它章节的内容（需要时点「显示悬浮按钮」） -->
           <text class="demo-panel__label">当前：{{ fabDemoVisible ? '已显示（页面右下 / 左上各一枚）' : '未显示' }}</text>
@@ -2076,7 +2084,7 @@ function resetTransientDemos() {
              否则悬浮按钮会压在级联选择器、日期选择器等弹层上面（真机 2026-11-08 反馈）；
              但不能为 0，否则会被后续章节的内容条压住。 -->
         <view v-if="fabDemoVisible" :style="{ position: 'relative', 'z-index': '1', overflow: 'visible' }">
-          <wd-fab v-model:active="fabActive" @click="() => console.log('[demo] fab click')">
+          <wd-fab v-model:active="fabActive" draggable>
             <wd-button size="small" @tap="() => console.log('[demo] fab 菜单一')">菜单一</wd-button>
             <wd-button size="small" @tap="() => console.log('[demo] fab 菜单二')">菜单二</wd-button>
           </wd-fab>
@@ -2153,6 +2161,11 @@ function resetTransientDemos() {
           <view class="demo-row">
             <text class="demo-tag">当前展开：{{ collapseActive.join('、') || '无' }}</text>
           </view>
+          <text class="demo-panel__label">手风琴模式（同时最多展开一项）</text>
+          <WdCollapse v-model="accordionActive" accordion>
+            <WdCollapseItem name="1" title="手风琴一"><text class="demo-tag">内容一</text></WdCollapseItem>
+            <WdCollapseItem name="2" title="手风琴二"><text class="demo-tag">内容二</text></WdCollapseItem>
+          </WdCollapse>
         </view>
       </view>
       </DemoSection>
@@ -2220,8 +2233,10 @@ function resetTransientDemos() {
         <view class="demo-panel">
           <text class="demo-panel__label">命令式 API：ref.alert / ref.confirm</text>
           <view class="demo-row">
-            <wd-button size="small" @tap="showDemoDialog">Dialog</wd-button>
+            <WdButton size="small" @tap="showDialog('alert')">Dialog 提示</WdButton>
+            <WdButton size="small" @tap="showDialog('confirm')">Dialog 确认</WdButton>
           </view>
+          <text class="demo-tag">事件：{{ dialogEvent }}</text>
         </view>
       </view>
       <wd-dialog ref="dialogRef" selector="demo-dialog" />
@@ -2410,18 +2425,26 @@ function resetTransientDemos() {
       <view class="demo-section">
         <text class="demo-section__title">{{ title }}</text>
         <view class="demo-panel">
-          <text class="demo-panel__label">各输入项有值；保存按钮在底部安全区之上</text>
-          <wd-address-edit :address-info="addressInfo" @save="(e: any) => console.log('[demo] address save', e)" />
+          <text class="demo-panel__label">点击地区选择省市区，已编辑的内容应保留</text>
+          <wd-address-edit :address-info="addressInfo" @change-area="openAddressArea" @save="addressInfo = $event" />
         </view>
       </view>
+      <WdCascader
+        v-model="addressAreaValue"
+        v-model:visible="addressAreaVisible"
+        :options="cascaderOptions"
+        title="选择地区"
+        @confirm="onAddressAreaConfirm"
+      />
       </DemoSection>
 
       <DemoSection name="wd-submit-bar" title="SubmitBar 提交栏" v-slot="{ title }">
       <view class="demo-section">
         <text class="demo-section__title">{{ title }}</text>
         <view class="demo-panel">
-          <text class="demo-panel__label">price 单位为分；按钮可点；底部安全区适配</text>
-          <wd-submit-bar :price="submitPrice" label="合计：" button-text="提交订单" @submit="onSubmitBar" />
+          <text class="demo-panel__label">示例先将 12880 分换算为元，再把两位小数的字符串传给 price</text>
+          <wd-submit-bar :price="submitPrice" label="合计：" button-text="提交订单" @submit="submitCount++" />
+          <text class="demo-tag">已提交 {{ submitCount }} 次</text>
         </view>
       </view>
       </DemoSection>

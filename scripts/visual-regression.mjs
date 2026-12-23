@@ -130,14 +130,21 @@ const MIME = {
   '.ico': 'image/x-icon'
 }
 
-/** 起一个只读静态服务器，返回 `{ origin, close }` */
-async function serveStatic(dir) {
+/** 内置服务按产物里 VitePress 的应用入口挂载，兼容根路径构建。 */
+export async function serveStatic(dir) {
+  const index = await readFile(join(dir, 'index.html'), 'utf8')
+  const base = index.match(/<script\b[^>]*\bsrc=["'](\/(?:[^/"']+\/)*)assets\/app(?:\.[\w-]+)?\.js["']/)?.[1] ?? '/'
   const server = createServer(async (req, res) => {
-    let pathname = decodeURIComponent((req.url ?? '/').split('?')[0])
-    if (pathname.endsWith('/')) pathname += 'index.html'
-    if (!extname(pathname)) pathname += '.html'
-    const file = join(dir, normalize(pathname).replace(/^([/\\])+/, ''))
     try {
+      const url = (req.url ?? '/').split('?')[0]
+      if (!url.startsWith(base)) {
+        res.writeHead(404).end('not found')
+        return
+      }
+      let pathname = decodeURIComponent(url.slice(base.length - 1))
+      if (pathname.endsWith('/')) pathname += 'index.html'
+      if (!extname(pathname)) pathname += '.html'
+      const file = join(dir, normalize(pathname).replace(/^([/\\])+/, ''))
       const buf = await readFile(file)
       res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' })
       res.end(buf)
@@ -149,7 +156,7 @@ async function serveStatic(dir) {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address()
   return {
-    origin: `http://127.0.0.1:${port}`,
+    baseUrl: `http://127.0.0.1:${port}${base}`,
     close: () => new Promise((resolve) => server.close(resolve))
   }
 }
@@ -158,10 +165,14 @@ async function serveStatic(dir) {
 // 截图
 // ---------------------------------------------------------------------------
 
-async function waitUntil(cdp, expression, timeoutMs, label) {
+export function targetUrl(baseUrl, targetPath) {
+  return baseUrl.replace(/\/+$/, '') + targetPath
+}
+
+async function waitUntil(check, timeoutMs, label) {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
-    if (await cdp.evaluate(expression)) return true
+    if (await check()) return
     await sleep(100)
   }
   throw new Error(`等待超时（${label}）`)
@@ -172,9 +183,15 @@ async function waitUntil(cdp, expression, timeoutMs, label) {
  *
  * 只截元素而非整页：正文由 meta 生成，任何文档措辞改动都会污染基线。
  */
-async function captureElement(cdp, url, settings) {
-  await cdp.send('Page.navigate', { url })
-  await waitUntil(cdp, `document.readyState === 'complete'`, 20000, `${url} 加载`)
+export async function captureElement(cdp, url, settings) {
+  const navigation = await cdp.send('Page.navigate', { url })
+  if (navigation.errorText) throw new Error(`${url} 加载失败：${navigation.errorText}`)
+  // navigate 返回时旧文档可能仍为 complete；连拍同一 URL 时也要区分两次加载。
+  await waitUntil(async () => {
+    const { frameTree } = await cdp.send('Page.getFrameTree')
+    if (navigation.loaderId && frameTree.frame.loaderId !== navigation.loaderId) return false
+    return cdp.evaluate(`document.readyState === 'complete'`)
+  }, 20000, `${url} 加载`)
 
   // 尽早注入冻结样式：演示是异步挂载的，等它出现再注入会先闪一帧动画
   await cdp.evaluate(
@@ -187,32 +204,29 @@ async function captureElement(cdp, url, settings) {
   )
 
   const selector = settings.selector
-  await waitUntil(
-    cdp,
-    `(() => {
+  // 手机外框在 SSR 就存在；真正的演示由客户端按需加载，错误态不能当成有效截图。
+  async function previewRect(scroll) {
+    const result = await cdp.evaluate(`(() => {
       const el = document.querySelector(${JSON.stringify(selector)})
-      if (!el) return false
+      const preview = el?.closest('.wd-h5-preview')
+      if (preview?.dataset.status === 'error') {
+        return { error: preview.querySelector('.wd-h5-preview__status')?.textContent || '演示加载失败' }
+      }
+      if (preview?.dataset.status !== 'ready' || !el.querySelector('.wd-h5-screen-root > *')) return null
+      if (${scroll}) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
       const r = el.getBoundingClientRect()
-      return r.width > 40 && r.height > 40
-    })()`,
-    20000,
-    `${url} 的 ${selector}`
-  )
-
-  // 字体就绪后再截图：中文字体晚到会改变换行与高度
+      if (r.width <= 40 || r.height <= 40) return null
+      return { x: r.x, y: r.y, width: r.width, height: r.height }
+    })()`)
+    if (result?.error) throw new Error(`${url} ${result.error}`)
+    return result
+  }
+  await waitUntil(() => previewRect(true), 20000, `${url} 的 ${selector} 演示就绪`)
   await cdp.evaluate(`document.fonts ? document.fonts.ready.then(() => true) : true`)
   await sleep(settings.settleMs)
-
-  // 滚到视口中央再取 rect：aside 可能被页面滚动带出可视区
-  const rect = await cdp.evaluate(
-    `(() => {
-      const el = document.querySelector(${JSON.stringify(selector)})
-      el.scrollIntoView({ block: 'center', inline: 'center' })
-      const r = el.getBoundingClientRect()
-      return { x: r.x, y: r.y, width: r.width, height: r.height }
-    })()`
-  )
-  await sleep(60)
+  // 滚动、字体和异步布局都可能改变裁剪区域，截图前重新测量。
+  const rect = await previewRect(false)
+  if (!rect) throw new Error(`${url} 的 ${selector} 演示已不可见`)
 
   const shot = await cdp.send('Page.captureScreenshot', {
     format: 'png',
@@ -349,7 +363,7 @@ async function main() {
       process.exit(2)
     }
     server = await serveStatic(path.resolve(dir))
-    origin = server.origin
+    origin = server.baseUrl
   }
 
   const platform = process.platform
@@ -382,7 +396,7 @@ async function main() {
     })
 
     for (const target of targets) {
-      const url = origin + target.path
+      const url = targetUrl(origin, target.path)
       try {
         const png = await captureElement(cdp, url, settings)
         const shot = decodePng(png)
@@ -504,7 +518,9 @@ async function main() {
   if (results.errors.length) process.exit(1)
 }
 
-main().catch((err) => {
-  console.error(`✖ ${err.message}`)
-  process.exit(1)
-})
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error(`✖ ${err.message}`)
+    process.exit(1)
+  })
+}

@@ -220,6 +220,31 @@ describe('wot 2.3.2 overlays — additional behavior', () => {
     await expect(result).resolves.toEqual({ action: 'confirm', value: 'ok-final' })
   })
 
+  it.each([false, true])('prompt 等待批准时改为非法值不能提交（再次确认=%s）', async (retry) => {
+    let approve!: (value: boolean) => void
+    const mounted = mount(Dialog)
+    const confirmed = vi.fn()
+    const beforeConfirm = vi.fn(() => new Promise<boolean>((resolve) => { approve = resolve }))
+    mounted.exposed.value.prompt({ inputValue: 'ok', inputPattern: /^ok$/, inputError: '格式错误', beforeConfirm }).then(confirmed)
+    await frames(2)
+    const confirm = confirmButton(mounted.container)
+    fireEvent.tap(confirm)
+    fireEvent.input(mounted.container.querySelector('input')!, { detail: { value: 'bad' } })
+    await nextTick()
+    if (retry) fireEvent.tap(confirm)
+    expect(beforeConfirm).toHaveBeenCalledOnce()
+    approve(true)
+    await frames(2)
+    expect(confirmed).not.toHaveBeenCalled()
+    expect(mounted.container.querySelector('.wd-dialog__input-error')?.textContent).toBe('格式错误')
+    fireEvent.input(mounted.container.querySelector('input')!, { detail: { value: 'ok' } })
+    await nextTick()
+    fireEvent.tap(confirm)
+    approve(true)
+    await frames(2)
+    expect(confirmed).toHaveBeenCalledExactlyOnceWith({ action: 'confirm', value: 'ok' })
+  })
+
   it('dialog pending approval cannot close a newer dialog or emit a result after unmount', async () => {
     const approvals: Array<(v: boolean) => void> = []
     const mounted = mount(Dialog)
@@ -321,14 +346,20 @@ describe('wot 2.3.2 overlays — additional behavior', () => {
     let first: ReturnType<typeof useToast>, second: ReturnType<typeof useToast>
     const mounted = render({ setup() { first = useToast('first'); second = useToast('second'); return () => h('view', null, [h(Toast, { selector: 'first' }), h(Toast, { selector: 'second' })]) } } as any)
     first!.show({ msg: 'old', duration: 80 }); second!.show({ msg: 'second', duration: 80 })
-    await frames(1); first!.show({ msg: 'persistent', duration: 0 }); await pause(140)
+    const closed = vi.fn()
+    await frames(1); first!.show({ msg: 'persistent', duration: 0, closed }); await pause(140)
     const roots = mounted.container.querySelectorAll('.wd-toast')
     expect(roots[0].textContent).toContain('persistent')
     expect(hidden(roots[0].parentElement)).toBe(false)
-    await settled()
-    expect(hidden(roots[1].parentElement)).toBe(true)
-    first!.close(); await settled()
-    expect(hidden(roots[0].parentElement)).toBe(true)
+    // 离场定时从双帧调度后才开始；按实际隐藏和回调判定，不用固定睡眠猜帧时间。
+    await vi.waitFor(() => expect(hidden(roots[1].parentElement)).toBe(true))
+    expect(closed).not.toHaveBeenCalled()
+    expect(hidden(roots[0].parentElement)).toBe(false)
+    first!.close()
+    await vi.waitFor(() => {
+      expect(closed).toHaveBeenCalledOnce()
+      expect(hidden(roots[0].parentElement)).toBe(true)
+    })
   })
 
   it('toast loading cover, vertical layout, native pixel positions and transition callbacks apply', async () => {

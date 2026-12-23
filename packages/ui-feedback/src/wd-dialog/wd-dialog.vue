@@ -295,11 +295,12 @@ function toggleModal(action: 'confirm' | 'cancel' | 'modal' | 'close') {
   if (action === 'modal' && !dialogState.closeOnClickModal) {
     return
   }
+  // 新的确认尝试即使未通过校验，也必须作废之前的异步批准。
+  const request = ++actionRequest
+  ++customActionRequest
   if (dialogState.type === 'prompt' && action === 'confirm' && !validate()) {
     return
   }
-  const request = ++actionRequest
-  ++customActionRequest
   const option = messageOption.value
   const value = inputVal.value
   switch (action) {
@@ -308,7 +309,9 @@ function toggleModal(action: 'confirm' | 'cancel' | 'modal' | 'close') {
         callInterceptor(dialogState.beforeConfirm as DialogBeforeConfirm, {
           args: [value],
           done: () => {
-            if (isAlive() && dialogState.show && request === actionRequest && option === messageOption.value) handleConfirm({ action, value: inputVal.value })
+            if (!isAlive() || !dialogState.show || request !== actionRequest || option !== messageOption.value) return
+            if (dialogState.type === 'prompt' && inputVal.value !== value && !validate()) return
+            handleConfirm({ action, value: inputVal.value })
           }
         })
       } else {

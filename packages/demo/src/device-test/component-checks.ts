@@ -55,8 +55,8 @@ export const componentSections: TestSection[] = [
       { id: 'r-wd-rate', name: 'Rate 评分', expect: '实心/空心星形都可见；点击回写分值；禁用态变灰' },
       { id: 'r-wd-segmented', name: 'Segmented 分段器', expect: '每段文字可见（不是空白灰块）；选中滑块位置与宽度贴合当前项' },
       { id: 'r-wd-keyboard', name: 'Keyboard 键盘', expect: '数字键/自定义/车牌三种模式的按键文字与删除键都可见；底部安全区适配' },
-      { id: 'r-wd-password-input', name: 'PasswordInput 密码输入框', expect: '未输入的格子是空的（不显示圆点）；已输入的格子显示圆点；光标闪烁位置正确' },
-      { id: 'r-wd-slide-verify', name: 'SlideVerify 滑动验证', expect: '左侧白色圆角滑块按钮可见（双箭头图标）；按住拖到最右松手 → 轨道变绿 + 成功文案；拖到一半松手回弹；刷新后立刻拖动也要能通过（2026-11-05 用户复报「没有滑动按钮、又没有正常的效果」：首屏 onMounted 度量拿到 0，轨道内联宽度 0px 把滑块裁掉、maxPosition 为 0 永远判不过——已按 R11 补 layoutchange / 补测 / min-width 四层兜底）' },
+      { id: 'r-wd-password-input', name: 'PasswordInput 密码输入框', expect: '未输入的格子为空，已输入的格子显示圆点；光标位置正确；最多 6 位，多按一位再删除应剩 5 位' },
+      { id: 'r-wd-slide-verify', name: 'SlideVerify 滑动验证', expect: '左侧白色圆角滑块按钮可见（双箭头图标）；按住拖到最右松手 → 轨道变绿 + 成功文案；拖到一半松手回弹；切页返回后轨道和验证结果同步重置；刷新后立刻拖动也要能通过（2026-11-05 用户复报「没有滑动按钮、又没有正常的效果」：首屏 onMounted 度量拿到 0，轨道内联宽度 0px 把滑块裁掉、maxPosition 为 0 永远判不过——已按 R11 补 layoutchange / 补测 / min-width 四层兜底）' },
       { id: 'r-wd-signature', name: 'Signature 签名', expect: '画布可绘制且笔迹跟手；清空按钮生效；画布尺寸不塌陷' },
       { id: 'r-wd-img-cropper', name: 'ImgCropper 图片裁剪', expect: '图片加载后不被拉伸；裁剪框可拖动缩放；确认后回传图片' },
       { id: 'r-wd-upload', name: 'Upload 上传', expect: '点「+」弹系统相册；已选图片缩略图可见；删除按钮可点；+ 唤起项不换行错位（选图走宿主 chooseMedia：Lynx 原生 input 不支持 type=file，必须由宿主 Native Module 注册 WotMediaPicker，扫码用的官方 Explorer 不含该模块，需另外安装带模块的宿主 APK；见 native/media-picker/README.md）' },
@@ -74,7 +74,7 @@ export const componentSections: TestSection[] = [
       { id: 'r-wd-datetime-picker', name: 'DatetimePicker 日期时间', expect: '「取消」不压「日期时间」标题；五列（年月日时分）内容不叠印' },
       { id: 'r-wd-datetime-picker-view', name: 'DatetimePickerView 视图', expect: '各列独立滚动互不干扰；type 切换后列数正确' },
       { id: 'r-wd-select-picker', name: 'SelectPicker 下拉选择', expect: '多选勾选态可见；已选标签不换行溢出；确认回传数组' },
-      { id: 'r-wd-cascader', name: 'Cascader 级联选择', expect: '多列联动正确；父列变化后子列重建；确认值层级完整；弹层按列表高度令牌撑开（不再只有两三个选项高）' },
+      { id: 'r-wd-cascader', name: 'Cascader 级联选择', expect: '多列联动正确；父列变化后子列重建；选中区县后显示完整省市区路径，再次打开定位到该区县；弹层按列表高度令牌撑开（不再只有两三个选项高）' },
       { id: 'r-wd-drop-menu', name: 'DropMenu 下拉菜单', expect: '展开一项时其他项收起；遮罩随展开出现；菜单不被页面裁剪' },
       { id: 'r-wd-drop-menu-item', name: 'DropMenuItem 下拉菜单项', expect: '选项文字与勾选态可见；禁用项变灰不可点' },
       { id: 'r-wd-sort-button', name: 'SortButton 排序按钮', expect: '升/降序箭头切换正确；文字与箭头间距正常' },
@@ -135,7 +135,7 @@ export const componentSections: TestSection[] = [
       { id: 'r-wd-index-anchor', name: 'IndexAnchor 索引锚点', expect: '吸顶标题出现时机正确；不遮挡首个单元格' },
       { id: 'r-wd-sticky', name: 'Sticky 粘性布局', expect: '滚动到阈值后吸顶；离开容器后恢复' },
       { id: 'r-wd-sticky-box', name: 'StickyBox 粘性容器', expect: '多个 sticky 子项不重叠；容器高度正确' },
-      { id: 'r-wd-fab', name: 'Fab 悬浮按钮', expect: '点击展开子项；拖动后吸附边缘；不遮挡页面内容' },
+      { id: 'r-wd-fab', name: 'Fab 悬浮按钮', expect: '点「显示悬浮按钮」后点击展开子项；拖动右下角按钮，松手吸附边缘；隐藏后不遮挡页面内容' },
       { id: 'r-wd-backtop', name: 'Backtop 回到顶部', expect: '滚动超过阈值后出现；点击回顶；图标可见' },
       { id: 'r-wd-swiper', name: 'Swiper 轮播图', expect: '自动轮播；左右滑动跟手；指示点位置正确' },
       { id: 'r-wd-swiper-nav', name: 'SwiperNav 轮播导航', expect: '指示点/进度条类型都可见；当前项高亮' },
@@ -150,7 +150,7 @@ export const componentSections: TestSection[] = [
     title: '弹层与业务渲染（14）',
     hint: 'Dialog / ActionSheet / Notify / Toast / Popover / Tooltip / Tour / FloatingPanel / SwipeAction / ShareSheet / Coupon / AddressEdit / SubmitBar / PullRefresh',
     items: [
-      { id: 'r-wd-dialog', name: 'Dialog 对话框', expect: 'alert/confirm 文案与按钮可见；确认/取消回调正确；遮罩关闭策略生效' },
+      { id: 'r-wd-dialog', name: 'Dialog 对话框', expect: 'alert/confirm 文案与按钮可见；事件区显示确认或取消结果；点遮罩仅关闭提示框，不关闭确认框' },
       { id: 'r-wd-action-sheet', name: 'ActionSheet 动作面板', expect: '选项列表可见；取消按钮独立成块；危险项变红' },
       { id: 'r-wd-notify', name: 'Notify 消息通知', expect: '顶部滑入；文字与关闭按钮可见；自动消失时间正确（声明式 v-model:visible 也要消失）' },
       { id: 'r-wd-toast', name: 'Toast 轻提示', expect: '居中显示；图标与文字都可见；不阻塞页面' },
@@ -161,8 +161,8 @@ export const componentSections: TestSection[] = [
       { id: 'r-wd-swipe-action', name: 'SwipeAction 滑动操作', expect: '横滑展开按钮跟手；纵向滑动不误触；展开一项收起其他项' },
       { id: 'r-wd-share-sheet', name: 'ShareSheet 分享面板', expect: '选项图标与文字都可见；点击回传对应项；取消关闭' },
       { id: 'r-wd-coupon', name: 'Coupon 优惠券', expect: '满减券面值与单位正确；折扣券显示折；选中态边框/角标可见' },
-      { id: 'r-wd-address-edit', name: 'AddressEdit 地址编辑', expect: '各输入项有值；地区选择可点；保存按钮不被底部遮挡' },
-      { id: 'r-wd-submit-bar', name: 'SubmitBar 提交栏', expect: '价格按分换算正确（含小数位）；按钮可见可点；底部安全区适配' },
+      { id: 'r-wd-address-edit', name: 'AddressEdit 地址编辑', expect: '地区可选并回填省市区，不丢失已编辑的联系人和详细地址；保存按钮不被底部遮挡' },
+      { id: 'r-wd-submit-bar', name: 'SubmitBar 提交栏', expect: '价格显示为 ¥128.80（price 直接传入已格式化的金额）；点击提交订单后显示已提交；底部安全区适配' },
       { id: 'r-wd-pull-refresh', name: 'PullRefresh 下拉刷新', expect: '下拉时提示文案跟随；松手后转圈并回调；刷新结束回弹' }
     ]
   }

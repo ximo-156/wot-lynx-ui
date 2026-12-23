@@ -1,7 +1,94 @@
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it, vi } from 'vitest'
-import { createLynxApp, h, nextTick, ref, Transition, vShow, withDirectives } from '../../../../docs/.vitepress/theme/lynx-dom'
+import { createLynxApp, h, nextTick, previewButtonAttrs, ref, Transition, vShow, withDirectives } from '../../../../docs/.vitepress/theme/lynx-dom'
+import { captureElement } from '../../../../scripts/visual-regression.mjs'
+
+describe('文档预览截图时机', () => {
+  const settings = { selector: '.wd-h5-phone__screen', settleMs: 0 }
+  const url = 'https://example.org/components/button.html'
+
+  function fixture() {
+    const doc = document.implementation.createHTMLDocument()
+    Object.defineProperty(doc, 'readyState', { value: 'complete' })
+    doc.body.innerHTML = `<div class="wd-h5-preview" data-status="loading">
+      <div class="wd-h5-phone__screen"><div class="wd-h5-screen-root"></div></div>
+      <div class="wd-h5-preview__status">演示装载失败</div>
+    </div>`
+    const preview = doc.querySelector<HTMLElement>('.wd-h5-preview')!
+    const screen = doc.querySelector<HTMLElement>(settings.selector)!
+    screen.scrollIntoView = vi.fn()
+    const rect = { x: 100, y: 80, width: 280, height: 508 }
+    screen.getBoundingClientRect = () => rect as DOMRect
+    const capture = vi.fn((_params: unknown) => ({ data: 'YWJj' }))
+    const cdp = {
+      async send(method: string, params: unknown) {
+        if (method === 'Page.navigate') return { loaderId: 'new' }
+        if (method === 'Page.getFrameTree') return { frameTree: { frame: { loaderId: 'new' } } }
+        if (method === 'Page.captureScreenshot') return capture(params)
+        throw new Error(method)
+      },
+      evaluate: (expression: string) => runInNewContext(expression, { document: doc })
+    }
+    return { cdp, doc, preview, screen, rect, capture }
+  }
+
+  it('旧页 complete、SSR 空壳与异步占位都不会提前截图，稳定后重测位置', async () => {
+    const { cdp, doc, preview, screen, rect, capture } = fixture()
+    vi.useFakeTimers()
+    try {
+      const send = vi.spyOn(cdp, 'send')
+      send.mockImplementationOnce(async () => ({ loaderId: 'new' }))
+      send.mockImplementationOnce(async () => ({ frameTree: { frame: { loaderId: 'old' } } }))
+      const result = captureElement(cdp, url, { ...settings, settleMs: 50 })
+      await vi.advanceTimersByTimeAsync(50)
+      expect(doc.head.querySelector('style')).toBeNull()
+      await vi.advanceTimersByTimeAsync(100)
+      expect(doc.head.querySelector('style')).not.toBeNull()
+      preview.dataset.status = 'ready'
+      await vi.advanceTimersByTimeAsync(100)
+      expect(screen.scrollIntoView).not.toHaveBeenCalled()
+      screen.firstElementChild!.append(doc.createElement('view'))
+      await vi.advanceTimersByTimeAsync(60)
+      expect(screen.scrollIntoView).toHaveBeenCalledOnce()
+      expect(capture).not.toHaveBeenCalled()
+      rect.y = 125
+      await vi.advanceTimersByTimeAsync(50)
+      expect((await result).toString()).toBe('abc')
+      expect(capture).toHaveBeenCalledWith(expect.objectContaining({ clip: { ...rect, scale: 1 } }))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('演示装载错误直接报告，不截图错误面板', async () => {
+    const { cdp, preview, capture } = fixture()
+    preview.dataset.status = 'error'
+    await expect(captureElement(cdp, url, settings)).rejects.toThrow('演示装载失败')
+    expect(capture).not.toHaveBeenCalled()
+  })
+})
 
 describe('文档预览 DOM 适配', () => {
+  it('演示按钮通过 Enter 按下或空格释放激活同一 tap，不重复触发', () => {
+    const onTap = vi.fn()
+    const container = document.createElement('div')
+    const app = createLynxApp({ setup: () => () => h('view', { ...previewButtonAttrs, onTap }, '展开详情') })
+    app.mount(container)
+    try {
+      const button = container.querySelector<HTMLElement>('[role="button"]')!
+      expect(button.tabIndex).toBe(0)
+      button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+      button.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }))
+      const space = new KeyboardEvent('keydown', { key: ' ', cancelable: true })
+      button.dispatchEvent(space)
+      expect(space.defaultPrevented).toBe(true)
+      expect(onTap).toHaveBeenCalledOnce()
+      button.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }))
+      expect(onTap).toHaveBeenCalledTimes(2)
+    } finally {
+      app.unmount()
+    }
+  })
   it('日历的程序定位和用户滚动都使用实际滚动偏移', async () => {
     const top = ref(0)
     const onScroll = vi.fn()

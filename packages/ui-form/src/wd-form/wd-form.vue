@@ -84,12 +84,14 @@ async function validate(prop?: string | string[]): Promise<{ valid: boolean; err
     }
     return true
   })
+  // 本次仍有效的字段独立刷新；整表未通过不代表每个字段都还有错误。
+  currentFields.forEach((field) => {
+    if (errorMessages[field]) errorMessages[field] = ''
+  })
   showMessage(filteredErrors.filter((error) => {
     const field = getMatchedChildProp(error.prop, childrenProps)
     return field !== undefined && currentFields.includes(field)
   }))
-
-  if (valid) currentFields.forEach(clearMessage)
 
   return { valid, errors: filteredErrors }
 }
@@ -127,18 +129,10 @@ function showMessage(errors: ErrorMessage[]) {
   }
 }
 
-function clearMessage(prop?: string) {
-  if (prop) {
-    Object.keys(errorMessages).forEach((key) => {
-      if (isSameOrSubPath(key, prop)) {
-        errorMessages[key] = ''
-      }
-    })
-  } else {
-    Object.keys(errorMessages).forEach((key) => {
-      errorMessages[key] = ''
-    })
-  }
+function clearMessage() {
+  Object.keys(errorMessages).forEach((key) => {
+    errorMessages[key] = ''
+  })
 }
 
 /**

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import ts from 'typescript'
 import { parse } from 'vue/compiler-sfc'
@@ -58,6 +62,74 @@ function element(attrs: Record<string, string> = {}) {
   }
 }
 const ref = (current: any = null) => ({ current })
+
+describe('native bundle worklet registrations', () => {
+  // Exercise the CLI on real TASM binaries, without relying on a local Demo build.
+  const templateRequire = createRequire(lynxRequire.resolve('@lynx-js/template-webpack-plugin/package.json'))
+  const encode = templateRequire('@lynx-js/tasm').getEncodeMode()
+  const checker = fileURLToPath(new URL('../../../../scripts/check-worklets.mjs', import.meta.url))
+  const id = 'c45d:bebff:1'
+  const serialized = `const refs = [{_wkltId:"${id}"}, {"_wkltId":"${id}"}];`
+  const register = (key: string) => `registerWorkletInternal("main-thread", "${key}", function() {});`
+
+  async function bundle(bg: string, mt: string, debugInfoOutside = true) {
+    const { buffer } = await encode({
+      compilerOptions: { enableFiberArch: true, useLepusNG: true, targetSdkVersion: '3.2', debugInfoOutside },
+      sourceContent: { dsl: 'react_nodiff', appType: 'card', config: {} },
+      css: { cssMap: {} }, manifest: { '/app-service.js': bg }, customSections: {},
+      lepusCode: { root: mt, lepusChunk: {}, filename: 'main-thread.js' }
+    })
+    return buffer as Buffer
+  }
+
+  function check(inputs: Record<string, Buffer | string>) {
+    const demo = mkdtempSync(join(tmpdir(), 'lynx-worklets-'))
+    try {
+      mkdirSync(join(demo, 'dist'))
+      for (const [name, content] of Object.entries(inputs)) {
+        writeFileSync(join(demo, 'dist', `${name}.lynx.bundle`), content)
+      }
+      return spawnSync(process.execPath, [checker, '--demo', demo], { encoding: 'utf8' })
+    } finally {
+      rmSync(demo, { recursive: true, force: true })
+    }
+  }
+
+  it('accepts matching calls with either debug layout, repeated BG refs and extra MT registrations', async () => {
+    const result = check({
+      debug: await bundle(serialized, register(id) + register(`${id}0`)),
+      inline: await bundle(`const ref = {"_wkltId":"${id}0"};`, `console.log("中文");` + register(`${id}0`), false)
+    })
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.stdout).toContain('debug.lynx.bundle: 1 个 BG')
+    expect(result.stdout).toContain('inline.lynx.bundle: 1 个 BG')
+  })
+
+  it('rejects missing registrations per bundle, including duplicates, inert MT atoms and prefix collisions', async () => {
+    const result = check({
+      other: await bundle(serialized, register(id)),
+      duplicate: await bundle(serialized + register(id), 'const empty = true;'),
+      inert: await bundle(serialized, `console.log("${id}");` + register(`${id}0`)),
+      partial: await bundle(serialized + `const next = {_wkltId:"${id}0"};`, register(id))
+    })
+    expect(result.status).toBe(1)
+    for (const name of ['duplicate', 'inert', 'partial']) {
+      expect(result.stderr).toMatch(new RegExp(`${name}\\.lynx\\.bundle: .*1 个无主线程注册`))
+    }
+    expect(result.stderr).toContain(`"${id}0"`)
+  })
+
+  it('fails closed on empty BG evidence and plain-text lookalikes even alongside a good bundle', async () => {
+    const result = check({
+      valid: await bundle(serialized, register(id)),
+      empty: await bundle(`/* ${serialized} */ const text = ${JSON.stringify(serialized)};`, register(id)),
+      fake: serialized + serialized
+    })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('empty.lynx.bundle: 未发现 BG')
+    expect(result.stderr).toContain('fake.lynx.bundle: 无效的 Lynx bundle')
+  })
+})
 
 describe('production worklets with missing conditional refs', () => {
   const button = compile('wd-button')

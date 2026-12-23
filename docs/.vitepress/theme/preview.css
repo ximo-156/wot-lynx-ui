@@ -210,6 +210,17 @@
   padding: var(--wot-padding-super-tight) var(--wot-padding-tight);
 }
 
+:is(.wd-h5-phone__screen, .wd-h5-desktop__screen) .wd-h5-demo__action:focus-visible {
+  outline: var(--wot-stroke-bold) solid var(--wot-primary-6);
+  outline-offset: var(--wot-n-2);
+}
+
+:is(.wd-h5-phone__screen, .wd-h5-desktop__screen) .wd-h5-demo__image {
+  width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+}
+
 /* ---- 兜底演示 / 错误态 ---- */
 :is(.wd-h5-phone__screen, .wd-h5-desktop__screen) :is(.wd-h5-generic, .wd-h5-placeholder) {
   padding: var(--wot-padding-extra-loose);

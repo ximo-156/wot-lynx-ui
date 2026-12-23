@@ -1,5 +1,43 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, it, expect } from 'vitest'
 import { analyzeContent, diffImages } from '../../../../scripts/lib/image-diff.mjs'
+import { serveStatic, targetUrl } from '../../../../scripts/visual-regression.mjs'
+
+describe('视觉回归站点路径', () => {
+  it.each(['/', '/wot-lynx-ui/', '/preview/docs/'])('页面与构建资源共用 base %s', async (base) => {
+    const dir = mkdtempSync(join(tmpdir(), 'wot-visual-'))
+    const html = `<script type="module" src="${base}assets/app.Test-1.js"></script>`
+    try {
+      mkdirSync(join(dir, 'assets'))
+      mkdirSync(join(dir, 'components'))
+      writeFileSync(join(dir, 'index.html'), html)
+      writeFileSync(join(dir, 'components/button.html'), 'Button')
+      writeFileSync(join(dir, 'assets/app.Test-1.js'), 'app')
+      const server = await serveStatic(dir)
+      try {
+        expect(new URL(server.baseUrl).pathname).toBe(base)
+        expect(await (await fetch(server.baseUrl)).text()).toBe(html)
+        const page = targetUrl(server.baseUrl, '/components/button.html')
+        expect(await (await fetch(page)).text()).toBe('Button')
+        const asset = new URL(`${base}assets/app.Test-1.js?v=1`, page)
+        expect(await (await fetch(asset)).text()).toBe('app')
+        if (base !== '/') expect((await fetch(new URL('/components/button.html', page))).status).toBe(404)
+      } finally {
+        await server.close()
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it.each(['https://example.org', 'https://example.org/staging'])('外部地址不追加内置前缀：%s', (base) => {
+    for (const suffix of ['', '/']) {
+      expect(targetUrl(base + suffix, '/components/tag.html')).toBe(`${base}/components/tag.html`)
+    }
+  })
+})
 
 /** 造一张纯色 RGBA 图 */
 function solid(width: number, height: number, rgba: [number, number, number, number]) {

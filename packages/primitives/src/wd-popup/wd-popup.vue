@@ -88,6 +88,11 @@ const transitionName = computed<TransitionName | TransitionName[]>(() => {
 const scrollLockOwner = Symbol('popup-scroll-lock-owner')
 provide(SCROLL_LOCK_OWNER_KEY, scrollLockOwner)
 const inPlace = ref(props.modelValue)
+// 同帧关闭并切换 Portal 时保留离场子树，避免丢失 after-leave 和滚动锁释放。
+const renderInPortal = ref(props.rootPortal)
+watch([() => props.rootPortal, () => props.modelValue, inPlace], ([portal, show, present]) => {
+  if (show || !present) renderInPortal.value = portal
+})
 watch(() => props.modelValue, (show) => { if (show) inPlace.value = true }, { flush: 'sync' })
 useLockScroll(() => props.lockScroll && inPlace.value, scrollLockOwner)
 
@@ -310,7 +315,7 @@ function close() {
 </script>
 
 <template>
-  <WdRootPortal v-if="rootPortal">
+  <WdRootPortal v-if="renderInPortal">
     <view class="wd-popup-wrapper" :style="wrapperStyle">
       <WdOverlay
         v-if="modal"

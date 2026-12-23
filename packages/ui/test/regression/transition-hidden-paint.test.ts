@@ -331,6 +331,59 @@ describe('Transition 原生关闭态绘制契约', () => {
   })
 })
 
+it('同名 selector 的独立 Toast 提供者各自自动关闭', async () => {
+  const calls: ReturnType<typeof useToast>[] = []
+  const Provider = {
+    setup() {
+      calls.push(useToast('shared'))
+      return () => h(Toast, { selector: 'shared' })
+    }
+  }
+  render({ setup: () => () => h('view', {}, [h(Provider), h(Provider)]) })
+  await advance()
+  const first = vi.fn()
+  const second = vi.fn()
+  calls[0]!.show({ msg: '第一条', duration: 500, closed: first })
+  calls[1]!.show({ msg: '第二条', duration: 1500, closed: second })
+  await advance(1000)
+  expect(first).toHaveBeenCalledOnce()
+  expect(second).not.toHaveBeenCalled()
+  await advance(1000)
+  expect(second).toHaveBeenCalledOnce()
+})
+
+it.each([false, true])('共享 Toast 的子组件卸载不影响自动关闭（子组件发起=%s）', async (fromChild) => {
+  const present = ref(true)
+  let parent!: ReturnType<typeof useToast>
+  let child!: ReturnType<typeof useToast>
+  const Child = {
+    setup() {
+      child = useToast()
+      return () => h('view')
+    }
+  }
+  const { container } = render({
+    setup() {
+      parent = useToast()
+      return () => h('view', {}, [h(Toast), present.value ? h(Child) : null])
+    }
+  })
+  const lock = usePageScrollLock()
+  await advance()
+  const closed = vi.fn()
+  const caller = fromChild ? child : parent
+  caller.show({ msg: '处理中', duration: 500, cover: true, closed })
+  await advance(350)
+  expect(container.textContent).toContain('处理中')
+  expect(lock.value).toBe(true)
+  present.value = false
+  await advance()
+  child.close()
+  await advance(900)
+  expect(closed).toHaveBeenCalledOnce()
+  expect(lock.value).toBe(false)
+})
+
 describe.each(['hideWhenClose', 'lazyRender'])('Popup 关闭期间修改 %s 的锁释放', (property) => {
   it.each([0, 20])('同帧/离场中修改模式仍完整收尾（delay=%s）', async (delay) => {
     const show = ref(true)
@@ -363,6 +416,40 @@ describe.each(['hideWhenClose', 'lazyRender'])('Popup 关闭期间修改 %s 的�
     expect(lock.value).toBe(true)
     expect(nativeStyle(node(container, '.wd-popup'))).toMatchObject({ display: 'flex', overflow: '' })
     expectNoUnclippedHiddenPaint()
+  })
+})
+
+describe.each([false, true])('Popup 离场切换 rootPortal（初始=%s）', (initial) => {
+  it.each([0, 40])('保持原分支至离场结束并且只释放一次（delay=%s）', async (delay) => {
+    const show = ref(true)
+    const portal = ref(initial)
+    const afterLeave = vi.fn()
+    const lock = usePageScrollLock()
+    render({ setup: () => () => h(Popup, {
+      modelValue: show.value, rootPortal: portal.value, duration: 120, onAfterLeave: afterLeave
+    }, { default: () => h('text', {}, '内容') }) })
+    await advance(200)
+    show.value = false
+    if (delay) await advance(delay)
+    portal.value = !initial
+    await advance()
+    expect(lock.value).toBe(true)
+    expect(afterLeave).not.toHaveBeenCalled()
+    await advance(300)
+    expect(lock.value).toBe(false)
+    expect(afterLeave).toHaveBeenCalledTimes(1)
+
+    show.value = true
+    await advance(200)
+    show.value = false
+    await advance(40)
+    portal.value = initial
+    show.value = true
+    await advance(300)
+    expect(lock.value).toBe(true)
+    show.value = false
+    await advance(300)
+    expect(lock.value).toBe(false)
   })
 })
 

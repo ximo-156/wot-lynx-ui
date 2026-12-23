@@ -6,9 +6,11 @@ import WdIndexBar from '@wot-lynx/ui-nav/wd-index-bar'
 import WdIndexAnchor from '@wot-lynx/ui-nav/wd-index-anchor'
 
 const groups = [
-  { index: 'A', cities: ['北京', '蚌埠', '保定'] },
-  { index: 'B', cities: ['重庆', '成都'] },
-  { index: 'C', cities: ['长沙', '长春'] }
+  { index: 'A', cities: ['安庆', '安阳', '鞍山'] },
+  { index: 'B', cities: ['北京', '蚌埠', '保定'] },
+  { index: 'C', cities: ['重庆', '成都', '长沙', '长春'] },
+  { index: 'D', cities: ['大连', '大理', '东莞'] },
+  { index: 'F', cities: ['佛山', '福州', '抚顺'] }
 ]
 </script>
 
